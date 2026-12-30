@@ -1,36 +1,32 @@
-[workspace]
-
 [package]
 name = "rago-cli"
-version = "0.1.0"
-edition = "2024"
-license = "Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
 publish = false
 
-[lints.clippy]
-unwrap_used = "deny"
-expect_used = "deny"
-panic = "deny"
+[lints]
+workspace = true
 
 [[bin]]
 name = "rago"
 path = "src/main.rs"
 
 [dependencies]
-rago = { path = "../../crates/rago", features = ["standard", "provider-openai-compat"] }
-async-trait = "0.1"
-chrono = { version = "0.4", features = ["serde"] }
-crossterm = { version = "0.29", features = ["event-stream"] }
-futures = "0.3"
-ignore = "0.4"
-ratatui = "0.30"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "process"] }
-tokio-util = "0.7"
-toml = "0.8"
-tracing = "0.1"
-uuid = { version = "1", features = ["v4", "serde"] }
+rago = { workspace = true, features = ["standard", "provider-openai-compat"] }
+async-trait.workspace = true
+chrono.workspace = true
+crossterm.workspace = true
+futures.workspace = true
+ignore.workspace = true
+ratatui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+toml.workspace = true
+tracing.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]
-tempfile = "3"
+tempfile.workspace = true

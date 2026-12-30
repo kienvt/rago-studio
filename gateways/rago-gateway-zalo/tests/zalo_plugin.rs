@@ -89,6 +89,7 @@ capabilities = ["external_write"]
     );
     let model = Arc::new(MockModel::new("mock", "zalo"));
     model.push_response(ModelResponse {
+        thinking: None,
         text: "Đang gửi hồ sơ...".to_string(),
         tool_calls: vec![ToolCallRequest {
             call_id: "c1".to_string(),

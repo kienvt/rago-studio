@@ -16,6 +16,9 @@ target/
 .env
 .env.*
 
+# Local Cargo override (copy from .cargo/config.toml.example)
+.cargo/config.toml
+
 # OS & Python tooling
 .DS_Store
 __pycache__/

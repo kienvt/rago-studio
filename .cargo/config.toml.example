@@ -1,0 +1,6 @@
+# Copy this file to `.cargo/config.toml` when co-developing against a local sibling `../rago-sdk` checkout.
+# Do NOT commit `.cargo/config.toml` so CI continues resolving the pinned git tag in `Cargo.toml`.
+
+[patch."https://github.com/kienvt/rago-sdk.git"]
+rago = { path = "../rago-sdk/crates/rago" }
+rago-gateway-sdk = { path = "../rago-sdk/crates/rago-gateway-sdk" }

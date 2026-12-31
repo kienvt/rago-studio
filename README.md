@@ -21,7 +21,10 @@ rago-studio/
 │   └── stitch/                     # Stitch `GovAgent-Studio-24` Design System, HTML tham chiếu & motion spec
 └── docs/
     ├── CLI_GUIDE.md                # Hướng dẫn cài đặt, cấu hình và sử dụng `rago` CLI/TUI
-    └── DESKTOP_MOBILE_PLAN.md      # Kế hoạch kỹ thuật & lộ trình 4 Phase cho Desktop + Mobile (tích hợp ACP)
+    ├── DESKTOP_MOBILE_PLAN.md      # Kế hoạch kỹ thuật & API contract 4 Phase cho Desktop + Mobile
+    ├── IMPLEMENTATION_PLAN.md      # Kế hoạch triển khai chi tiết (kiến trúc ACP + AG-UI + Zero-Trust)
+    ├── WALKTHROUGH.md              # Tổng kết 24/24 màn hình, Apple Liquid Glass & kết quả kiểm định
+    └── HANDOFF.md                  # Hướng dẫn bàn giao nhanh để tiếp tục code trên máy khác / AI agent mới
 ```
 
 ---

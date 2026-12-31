@@ -313,7 +313,7 @@ impl GovernanceStudioService {
                 id: "ws_phap_ly_ai".to_string(),
                 name: "Rà soát Pháp lý Luật AI & Dữ liệu".to_string(),
                 agency: "Vụ Pháp chế & Kiểm toán Nội bộ".to_string(),
-                root_path: format!("{workspace_root}/phap-ly"),
+                root_path: workspace_root.to_string(),
                 classification: "HẠN CHẾ".to_string(),
                 classification_level: 3,
                 active_agents_label: "2 Agent hoạt động".to_string(),
@@ -326,7 +326,7 @@ impl GovernanceStudioService {
                 id: "ws_an_ninh_mang_q1".to_string(),
                 name: "Hồ sơ Hạ tầng An ninh Mạng Q1".to_string(),
                 agency: "Trung tâm Giám sát An toàn thông tin".to_string(),
-                root_path: format!("{workspace_root}/an-ninh-q1"),
+                root_path: workspace_root.to_string(),
                 classification: "MẬT".to_string(),
                 classification_level: 4,
                 active_agents_label: "1 Agent (LLM Nội bộ)".to_string(),
@@ -339,7 +339,7 @@ impl GovernanceStudioService {
                 id: "ws_tthc_mo".to_string(),
                 name: "Cổng Tra cứu Thủ tục Hành chính Mở".to_string(),
                 agency: "Văn phòng UBND Thành phố".to_string(),
-                root_path: format!("{workspace_root}/tthc-open"),
+                root_path: workspace_root.to_string(),
                 classification: "CÔNG KHAI".to_string(),
                 classification_level: 1,
                 active_agents_label: "2 Agent hoạt động".to_string(),
@@ -809,6 +809,42 @@ Quy tắc bắt buộc:\n\
     pub async fn list_workspaces(&self) -> (String, Vec<WorkspaceItem>) {
         let guard = self.inner.read().await;
         (guard.active_workspace_id.clone(), guard.workspaces.clone())
+    }
+
+    pub async fn active_workspace(&self) -> Option<WorkspaceItem> {
+        let guard = self.inner.read().await;
+        guard
+            .workspaces
+            .iter()
+            .find(|w| w.id == guard.active_workspace_id)
+            .cloned()
+    }
+
+    pub async fn update_workspace_root(
+        &self,
+        id: &str,
+        new_root_path: String,
+    ) -> Option<WorkspaceItem> {
+        let mut guard = self.inner.write().await;
+        let updated = {
+            let ws = guard.workspaces.iter_mut().find(|w| w.id == id)?;
+            ws.root_path = new_root_path.clone();
+            ws.updated_label = "Vừa gắn thư mục".to_string();
+            ws.clone()
+        };
+        append_audit_inner(
+            &mut guard,
+            "operator",
+            "workspace_rebind_root",
+            &updated.id,
+            "Thành công",
+            &format!(
+                "Gắn thư mục cục bộ '{}' vào không gian '{}'",
+                new_root_path, updated.name
+            ),
+        );
+        persist_inner(&self.data_dir, &guard);
+        Some(updated)
     }
 
     pub async fn create_workspace(

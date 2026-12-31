@@ -18,6 +18,7 @@ enum StudioRoute {
 
   // Flow 2 — Core Desktop Agent Workspace (Shell-hosted)
   mainWorkspace,
+  workspaceFiles,
   newSessionPicker,
   diffFileReview,
   splitMultiAgent,
@@ -37,6 +38,7 @@ enum StudioRoute {
   // Flow 5 — System, ACP & MCP Infrastructure (Shell-hosted)
   acpAgentsManager,
   mcpServersRegistry,
+  skillsPlugins,
   inferenceStorageSync,
   motionPreview,
 
@@ -89,6 +91,7 @@ class _StudioDesktopShellState extends ConsumerState<StudioDesktopShell> {
   bool get _isSystemSection =>
       widget.activeRoute == StudioRoute.acpAgentsManager ||
       widget.activeRoute == StudioRoute.mcpServersRegistry ||
+      widget.activeRoute == StudioRoute.skillsPlugins ||
       widget.activeRoute == StudioRoute.inferenceStorageSync ||
       widget.activeRoute == StudioRoute.motionPreview;
 
@@ -174,6 +177,14 @@ class _StudioDesktopShellState extends ConsumerState<StudioDesktopShell> {
                                     active: _isWorkspaceSection,
                                     onTap: () => widget
                                         .onNavigate(StudioRoute.mainWorkspace),
+                                  ),
+                                  _RailItem(
+                                    icon: Icons.folder_copy_outlined,
+                                    label: 'Tệp & Tài liệu',
+                                    active: widget.activeRoute ==
+                                        StudioRoute.workspaceFiles,
+                                    onTap: () => widget
+                                        .onNavigate(StudioRoute.workspaceFiles),
                                   ),
                                   _RailItem(
                                     icon: Icons.menu_book_rounded,
@@ -290,11 +301,7 @@ class _StudioDesktopShellState extends ConsumerState<StudioDesktopShell> {
                                     ),
                                   ),
                                   const SizedBox(height: 6),
-                                  for (final title in const [
-                                    'Rà soát hồ sơ Luật AI 134',
-                                    'Soạn công văn gửi Bộ KH&CN',
-                                    'Kiểm tra diff PolicyGate',
-                                  ])
+                                  for (final title in s.sessionTitles)
                                     _SessionTile(
                                       title: title,
                                       active: _isWorkspaceSection &&
@@ -494,6 +501,12 @@ class SystemInfraTabBar extends StatelessWidget {
                       ),
                       const SizedBox(width: 2),
                       _InfraTab(
+                        label: 'Skills & Plugins',
+                        active: activeRoute == StudioRoute.skillsPlugins,
+                        onTap: () => onNavigate(StudioRoute.skillsPlugins),
+                      ),
+                      const SizedBox(width: 2),
+                      _InfraTab(
                         label: 'Mô hình & Đồng bộ',
                         active:
                             activeRoute == StudioRoute.inferenceStorageSync,
@@ -516,10 +529,11 @@ class SystemInfraTabBar extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () => onNavigate(StudioRoute.setupWizard),
             icon: const Icon(Icons.tune_rounded, size: 14),
-            label: const Text('Trình thiết lập'),
+            label: const Text('Thiết lập'),
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 32),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              minimumSize: const Size(0, 30),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              textStyle: const TextStyle(fontSize: 11.5),
             ),
           ),
         ],
@@ -547,7 +561,7 @@ class _InfraTab extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
           gradient: active
               ? LinearGradient(
@@ -573,7 +587,7 @@ class _InfraTab extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 11.5,
             fontWeight: active ? FontWeight.w700 : FontWeight.w500,
             color: active ? g.activeAccentFg : g.textSecondary,
           ),

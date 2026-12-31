@@ -9,6 +9,7 @@ import 'features/infra/acp_agents_manager_screen.dart';
 import 'features/infra/inference_storage_sync_screen.dart';
 import 'features/infra/mcp_servers_registry_screen.dart';
 import 'features/infra/motion_preview_screen.dart';
+import 'features/infra/skills_plugins_screen.dart';
 import 'features/mobile/mobile_companion_shell.dart';
 import 'features/notebooks/document_chunk_inspector_screen.dart';
 import 'features/notebooks/ingestion_ocr_queue_screen.dart';
@@ -25,6 +26,7 @@ import 'features/workspace/main_workspace_screen.dart';
 import 'features/workspace/new_session_picker_screen.dart';
 import 'features/workspace/split_multi_agent_screen.dart';
 import 'features/workspace/templates_slash_library_screen.dart';
+import 'features/workspace/workspace_files_screen.dart';
 
 void main() {
   runApp(const ProviderScope(child: RagoStudioApp()));
@@ -134,6 +136,13 @@ class _AdaptiveStudioRootState extends State<_AdaptiveStudioRoot> {
               onOpenTemplatesLibrary: () => _go(StudioRoute.templatesLibrary),
               onOpenChunkInspector: () =>
                   _go(StudioRoute.documentChunkInspector),
+              onOpenWorkspaceFiles: () => _go(StudioRoute.workspaceFiles),
+              onOpenSkillsPlugins: () => _go(StudioRoute.skillsPlugins),
+            ),
+          StudioRoute.workspaceFiles => WorkspaceFilesScreen(
+              onAttachToChat: () => _go(StudioRoute.mainWorkspace),
+              onOpenOcrQueue: () => _go(StudioRoute.ingestionOcrQueue),
+              onSwitchWorkspace: () => _go(StudioRoute.workspaceSwitcher),
             ),
           StudioRoute.newSessionPicker => NewSessionPickerScreen(
               onClose: () => _go(StudioRoute.mainWorkspace),
@@ -186,6 +195,9 @@ class _AdaptiveStudioRootState extends State<_AdaptiveStudioRoot> {
               onNavigate: _go,
             ),
           StudioRoute.mcpServersRegistry => McpServersRegistryScreen(
+              onNavigate: _go,
+            ),
+          StudioRoute.skillsPlugins => SkillsPluginsScreen(
               onNavigate: _go,
             ),
           StudioRoute.inferenceStorageSync => InferenceStorageSyncScreen(

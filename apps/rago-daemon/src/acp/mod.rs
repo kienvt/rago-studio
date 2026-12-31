@@ -16,9 +16,10 @@ pub mod protocol;
 
 pub use bridge::{AcpBridgeClient, AcpClientHost, AcpHostPermissionDecision, AcpSessionEvent};
 pub use manager::{
-    AcpAgentConfig, AcpHandshakeResult, AcpProcessManager, AcpScanEntry, default_acp_presets,
+    AcpAgentConfig, AcpHandshakeResult, AcpProcessManager, AcpRuntimeOptions, AcpScanEntry,
+    default_acp_presets,
 };
-pub use member_adapter::{AcpMemberAdapter, StudioAcpHost};
+pub use member_adapter::{AcpMemberAdapter, AcpRunOverrides, PermissionMode, StudioAcpHost};
 pub use protocol::{
     ACP_PROTOCOL_VERSION, AcpAvailableCommand, AcpClientCapabilities, AcpContentBlock,
     AcpFsCapabilities, AcpInitializeParams, AcpInitializeResult, AcpMcpServerSpec,

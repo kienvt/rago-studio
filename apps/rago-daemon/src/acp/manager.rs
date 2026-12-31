@@ -64,6 +64,21 @@ pub struct AcpHandshakeResult {
     pub stderr_tail: Vec<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AcpRuntimeOptions {
+    pub agent_id: String,
+    pub ok: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub models: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modes: Option<serde_json::Value>,
+    #[serde(default)]
+    pub config_options: Vec<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
 pub fn default_acp_presets() -> Vec<AcpAgentConfig> {
     vec![
         AcpAgentConfig {
@@ -126,6 +141,7 @@ pub fn default_acp_presets() -> Vec<AcpAgentConfig> {
 pub struct AcpProcessManager {
     configs: Arc<RwLock<BTreeMap<String, AcpAgentConfig>>>,
     active_clients: Arc<RwLock<BTreeMap<String, Arc<AcpBridgeClient>>>>,
+    options_cache: Arc<RwLock<BTreeMap<String, AcpRuntimeOptions>>>,
 }
 
 impl Default for AcpProcessManager {
@@ -143,6 +159,7 @@ impl AcpProcessManager {
         Self {
             configs: Arc::new(RwLock::new(map)),
             active_clients: Arc::new(RwLock::new(BTreeMap::new())),
+            options_cache: Arc::new(RwLock::new(BTreeMap::new())),
         }
     }
 
@@ -294,6 +311,106 @@ impl AcpProcessManager {
                 stderr_tail,
             },
         }
+    }
+
+    /// Queries an ACP agent's live `models`, `modes`, and `configOptions` via `initialize` + `session/new`
+    /// and caches the result for fast UI switching.
+    pub async fn inspect_runtime_options(
+        &self,
+        id: &str,
+        cwd: &Path,
+        force_refresh: bool,
+        timeout: Duration,
+    ) -> AcpRuntimeOptions {
+        if !force_refresh
+            && let Some(cached) = self.options_cache.read().await.get(id).cloned()
+            && cached.ok
+        {
+            return cached;
+        }
+
+        let Some(cfg) = self.get_config(id).await else {
+            return AcpRuntimeOptions {
+                agent_id: id.to_string(),
+                ok: false,
+                models: None,
+                modes: None,
+                config_options: Vec::new(),
+                error: Some(format!("Không tìm thấy cấu hình ACP agent '{id}'")),
+            };
+        };
+
+        let host = Arc::new(DenyAllAcpHost);
+        let cwd_str = cwd.display().to_string();
+        let client = match AcpBridgeClient::spawn_process(
+            &cfg.command,
+            &cfg.args,
+            &cfg.env_allowlist,
+            Some(&cwd_str),
+            host,
+        ) {
+            Ok(c) => c,
+            Err(e) => {
+                return AcpRuntimeOptions {
+                    agent_id: id.to_string(),
+                    ok: false,
+                    models: None,
+                    modes: None,
+                    config_options: Vec::new(),
+                    error: Some(e.to_string()),
+                };
+            }
+        };
+
+        let caps = AcpClientCapabilities {
+            fs: AcpFsCapabilities {
+                read_text_file: true,
+                write_text_file: true,
+            },
+            terminal: true,
+        };
+
+        let probe_res = tokio::time::timeout(timeout, async {
+            client.initialize(caps).await?;
+            client.session_new(&cwd_str, Vec::new()).await
+        })
+        .await;
+        client.terminate().await;
+
+        let out = match probe_res {
+            Ok(Ok(sess)) => AcpRuntimeOptions {
+                agent_id: id.to_string(),
+                ok: true,
+                models: sess.models,
+                modes: sess.modes,
+                config_options: sess.config_options,
+                error: None,
+            },
+            Ok(Err(e)) => AcpRuntimeOptions {
+                agent_id: id.to_string(),
+                ok: false,
+                models: None,
+                modes: None,
+                config_options: Vec::new(),
+                error: Some(e.to_string()),
+            },
+            Err(_) => AcpRuntimeOptions {
+                agent_id: id.to_string(),
+                ok: false,
+                models: None,
+                modes: None,
+                config_options: Vec::new(),
+                error: Some("Hết thời gian truy vấn danh sách model/mode từ ACP agent".to_string()),
+            },
+        };
+
+        if out.ok {
+            self.options_cache
+                .write()
+                .await
+                .insert(id.to_string(), out.clone());
+        }
+        out
     }
 }
 

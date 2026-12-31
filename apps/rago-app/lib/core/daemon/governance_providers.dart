@@ -46,6 +46,7 @@ class WorkspaceCardItem {
     required this.id,
     required this.name,
     required this.agency,
+    required this.rootPath,
     required this.classification,
     required this.agentsLabel,
     required this.notebooksLabel,
@@ -57,12 +58,45 @@ class WorkspaceCardItem {
   final String id;
   final String name;
   final String agency;
+  final String rootPath;
   final String classification;
   final String agentsLabel;
   final String notebooksLabel;
   final String routingLabel;
   final String updatedLabel;
   final bool airGapLocked;
+
+  WorkspaceCardItem copyWith({
+    String? rootPath,
+    String? updatedLabel,
+  }) =>
+      WorkspaceCardItem(
+        id: id,
+        name: name,
+        agency: agency,
+        rootPath: rootPath ?? this.rootPath,
+        classification: classification,
+        agentsLabel: agentsLabel,
+        notebooksLabel: notebooksLabel,
+        routingLabel: routingLabel,
+        updatedLabel: updatedLabel ?? this.updatedLabel,
+        airGapLocked: airGapLocked,
+      );
+
+  factory WorkspaceCardItem.fromJson(Map<String, dynamic> json) {
+    return WorkspaceCardItem(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      agency: json['agency'] as String? ?? '',
+      rootPath: json['rootPath'] as String? ?? '',
+      classification: json['classification'] as String? ?? 'NỘI BỘ',
+      agentsLabel: json['activeAgentsLabel'] as String? ?? '2 Agent hoạt động',
+      notebooksLabel: json['notebooksLabel'] as String? ?? '0 Sổ tay MCP',
+      routingLabel: json['routingLabel'] as String? ?? 'Định tuyến: Lai an toàn',
+      updatedLabel: json['updatedLabel'] as String? ?? 'Vừa cập nhật',
+      airGapLocked: json['airGapLocked'] as bool? ?? false,
+    );
+  }
 }
 
 class SlashTemplateModel {
@@ -443,6 +477,7 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
           id: 'ws_dvc_2026',
           name: 'Dự án Cổng Dịch vụ Công 2026',
           agency: 'Cục Chuyển đổi số Quốc gia',
+          rootPath: './',
           classification: 'NỘI BỘ',
           agentsLabel: '3 Agent hoạt động (agy, pi)',
           notebooksLabel: '3 Sổ tay MCP (25 tài liệu)',
@@ -454,6 +489,7 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
           id: 'ws_phap_ly_ai',
           name: 'Rà soát Pháp lý Luật AI & Dữ liệu',
           agency: 'Vụ Pháp chế & Kiểm toán Nội bộ',
+          rootPath: './',
           classification: 'HẠN CHẾ',
           agentsLabel: '2 Agent hoạt động',
           notebooksLabel: '5 Sổ tay MCP (62 tài liệu)',
@@ -465,6 +501,7 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
           id: 'ws_an_ninh_mang_q1',
           name: 'Hồ sơ Hạ tầng An ninh Mạng Q1',
           agency: 'Trung tâm Giám sát An toàn thông tin',
+          rootPath: './',
           classification: 'MẬT',
           agentsLabel: '1 Agent (LLM Nội bộ)',
           notebooksLabel: '2 Sổ tay MCP (11 tài liệu)',
@@ -476,6 +513,7 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
           id: 'ws_tthc_mo',
           name: 'Cổng Tra cứu Thủ tục Hành chính Mở',
           agency: 'Văn phòng UBND Thành phố',
+          rootPath: './',
           classification: 'CÔNG KHAI',
           agentsLabel: '2 Agent hoạt động',
           notebooksLabel: '4 Sổ tay MCP (118 tài liệu)',
@@ -959,7 +997,24 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
     );
   }
 
-  void activateWorkspace(String id) {
+  Future<void> syncWorkspacesFromDaemon() async {
+    final data = await _api.getJson('/v1/studio/workspaces');
+    if (data == null) return;
+    final raw = data['workspaces'] as List<dynamic>? ?? const [];
+    final items = raw
+        .whereType<Map<String, dynamic>>()
+        .map(WorkspaceCardItem.fromJson)
+        .toList();
+    if (items.isNotEmpty) {
+      state = state.copyWith(
+        workspaces: items,
+        activeWorkspaceId:
+            data['activeWorkspaceId'] as String? ?? state.activeWorkspaceId,
+      );
+    }
+  }
+
+  Future<void> activateWorkspace(String id) async {
     state = state.copyWith(activeWorkspaceId: id);
     _prependAudit(
       actor: 'operator',
@@ -968,19 +1023,43 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
       outcome: 'Thành công',
       details: 'Chuyển sang không gian làm việc cô lập $id',
     );
-    _syncDaemon('/v1/studio/workspaces/$id/activate');
+    await _api.postJson('/v1/studio/workspaces/$id/activate');
   }
 
-  void createWorkspace({
+  /// Creates a Workspace bound to a real local directory (`rootPath`).
+  /// Returns a Vietnamese error message if `rago-daemon` rejects the path, or `null` on success.
+  Future<String?> createWorkspace({
     required String name,
     required String agency,
     required String classification,
-  }) {
+    String rootPath = '',
+    bool createDirIfMissing = false,
+  }) async {
+    final res = await _api.postJsonResult(
+      '/v1/studio/workspaces',
+      body: {
+        'name': name,
+        'agency': agency,
+        'classification': classification,
+        if (rootPath.trim().isNotEmpty) 'rootPath': rootPath.trim(),
+        'createDirIfMissing': createDirIfMissing,
+      },
+    );
+    if (!res.ok && res.errorMessage != null) {
+      return res.errorMessage;
+    }
+    if (res.ok && res.data != null) {
+      final created = WorkspaceCardItem.fromJson(res.data!);
+      state = state.copyWith(workspaces: [created, ...state.workspaces]);
+      return null;
+    }
+    // Offline/demo fallback when daemon is not running
     final isSecret = classification == 'MẬT';
     final ws = WorkspaceCardItem(
       id: 'ws_${DateTime.now().millisecondsSinceEpoch}',
       name: name,
       agency: agency,
+      rootPath: rootPath.trim().isEmpty ? './' : rootPath.trim(),
       classification: classification,
       agentsLabel: isSecret ? '1 Agent (LLM Nội bộ)' : '2 Agent hoạt động',
       notebooksLabel: '0 Sổ tay MCP',
@@ -991,6 +1070,47 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
       airGapLocked: isSecret,
     );
     state = state.copyWith(workspaces: [ws, ...state.workspaces]);
+    return null;
+  }
+
+  /// Rebinds an existing Workspace to a real directory on disk (`PATCH /v1/studio/workspaces/{id}/root`).
+  Future<String?> updateWorkspaceRoot({
+    required String id,
+    required String rootPath,
+    bool createDirIfMissing = false,
+  }) async {
+    final res = await _api.patchJsonResult(
+      '/v1/studio/workspaces/$id/root',
+      body: {
+        'rootPath': rootPath.trim(),
+        'createDirIfMissing': createDirIfMissing,
+      },
+    );
+    if (!res.ok && res.errorMessage != null) {
+      return res.errorMessage;
+    }
+    final canonicalRoot =
+        res.data?['rootPath'] as String? ?? rootPath.trim();
+    state = state.copyWith(
+      workspaces: [
+        for (final w in state.workspaces)
+          if (w.id == id)
+            w.copyWith(
+              rootPath: canonicalRoot,
+              updatedLabel: 'Vừa gắn thư mục',
+            )
+          else
+            w,
+      ],
+    );
+    _prependAudit(
+      actor: 'operator',
+      action: 'workspace_rebind_root',
+      resource: id,
+      outcome: 'Thành công',
+      details: 'Gắn thư mục cục bộ $canonicalRoot vào không gian $id',
+    );
+    return null;
   }
 
   void revealPiiRow(String placeholder) {

@@ -250,8 +250,10 @@ class _HitlPermissionModalState extends ConsumerState<HitlPermissionModal> {
                     top: BorderSide(color: StudioTokens.glassBorder(context)),
                   ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     OutlinedButton(
                       onPressed: () => _submit('deny'),
@@ -261,12 +263,10 @@ class _HitlPermissionModalState extends ConsumerState<HitlPermissionModal> {
                       ),
                       child: const Text('Từ chối'),
                     ),
-                    const SizedBox(width: 8),
                     OutlinedButton(
                       onPressed: () => _submit('allow_session'),
                       child: const Text('Luôn cho phép trong phiên'),
                     ),
-                    const SizedBox(width: 8),
                     FilledButton(
                       onPressed: () => _submit('allow_once'),
                       child: const Text('Cho phép 1 lần'),
@@ -309,6 +309,7 @@ class _MetaPill extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         Container(
+          constraints: const BoxConstraints(maxWidth: 260),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(
             color: bg,
@@ -316,6 +317,8 @@ class _MetaPill extends StatelessWidget {
           ),
           child: Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: StudioTheme.mono(size: 11, color: fg),
           ),
         ),

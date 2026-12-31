@@ -136,3 +136,219 @@ async fn daemon_persists_policygate_toml_workspaces_audit_chain_and_vault_passph
     assert_eq!(verify["valid"], true);
     assert!(verify["totalRecords"].as_u64().unwrap() >= 9);
 }
+
+#[tokio::test]
+async fn workspace_binds_real_local_directory_and_lists_active_files() {
+    let base_tmp = tempfile::tempdir().unwrap();
+    let project_a = tempfile::tempdir().unwrap();
+    let project_b = tempfile::tempdir().unwrap();
+    std::fs::write(project_a.path().join("README_A.md"), "# Project A").unwrap();
+    std::fs::create_dir(project_a.path().join("src")).unwrap();
+    std::fs::write(project_b.path().join("Cargo_B.toml"), "[package]").unwrap();
+
+    let base = spawn_on_dir(base_tmp.path()).await;
+    let client = Client::new();
+
+    // 1. Non-existent rootPath without createDirIfMissing must fail with 400
+    let bad = client
+        .post(format!("{base}/v1/studio/workspaces"))
+        .json(&json!({
+            "name": "Invalid Folder",
+            "agency": "Test",
+            "classification": "NỘI BỘ",
+            "rootPath": "/definitely/does/not/exist/rago-xyz"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bad.status(), StatusCode::BAD_REQUEST);
+
+    // 2. Create workspace bound to real project_a directory
+    let created: Value = client
+        .post(format!("{base}/v1/studio/workspaces"))
+        .json(&json!({
+            "name": "Dự án A thực tế",
+            "agency": "Cục CĐS",
+            "classification": "NỘI BỘ",
+            "rootPath": project_a.path().display().to_string()
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let ws_id = created["id"].as_str().unwrap().to_string();
+
+    // 3. Activate workspace -> bootstrap & active/files reflect project_a
+    let act = client
+        .post(format!("{base}/v1/studio/workspaces/{ws_id}/activate"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(act.status(), StatusCode::OK);
+
+    let files_a: Value = client
+        .get(format!("{base}/v1/studio/workspaces/active/files"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(files_a["exists"], true);
+    let names_a: Vec<&str> = files_a["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["name"].as_str())
+        .collect();
+    assert!(names_a.contains(&"README_A.md"));
+    assert!(names_a.contains(&"src"));
+
+    // 4. Rebind workspace root to project_b via PATCH /root -> active/files updates immediately
+    let rebind = client
+        .patch(format!("{base}/v1/studio/workspaces/{ws_id}/root"))
+        .json(&json!({ "rootPath": project_b.path().display().to_string() }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(rebind.status(), StatusCode::OK);
+
+    let files_b: Value = client
+        .get(format!("{base}/v1/studio/workspaces/active/files"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let names_b: Vec<&str> = files_b["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["name"].as_str())
+        .collect();
+    assert!(names_b.contains(&"Cargo_B.toml"));
+    assert!(!names_b.contains(&"README_A.md"));
+
+    // 5. Subdirectory browsing & Markdown/Document reading + PolicyGate/WorkspaceJail enforcement
+    std::fs::create_dir(project_b.path().join("docs")).unwrap();
+    std::fs::write(
+        project_b.path().join("docs").join("GUIDE.md"),
+        "# Hướng dẫn triển khai\n\nHồ sơ CCCD 001095012345 thuộc phạm vi nội bộ.\n",
+    )
+    .unwrap();
+    std::fs::write(project_b.path().join(".env"), "API_KEY=super_secret").unwrap();
+
+    let sub: Value = client
+        .get(format!(
+            "{base}/v1/studio/workspaces/active/files?path=docs"
+        ))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(sub["currentPath"], "docs");
+    assert_eq!(sub["parentPath"], "");
+    assert_eq!(sub["entries"][0]["relativePath"], "docs/GUIDE.md");
+    assert_eq!(sub["entries"][0]["extension"], "md");
+
+    let doc: Value = client
+        .get(format!(
+            "{base}/v1/studio/workspaces/active/file?path=docs/GUIDE.md"
+        ))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(doc["kind"], "markdown");
+    assert!(
+        doc["content"]
+            .as_str()
+            .unwrap()
+            .contains("# Hướng dẫn triển khai")
+    );
+    assert!(
+        !doc["maskedContent"]
+            .as_str()
+            .unwrap()
+            .contains("001095012345")
+    );
+
+    // Path traversal MUST be rejected by WorkspaceJail
+    let escape = client
+        .get(format!(
+            "{base}/v1/studio/workspaces/active/file?path=../../etc/passwd"
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert!(escape.status().is_client_error());
+
+    // PolicyGate glob blocklist (.env) MUST be rejected with 403 Forbidden
+    let env_blocked = client
+        .get(format!("{base}/v1/studio/workspaces/active/file?path=.env"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(env_blocked.status(), StatusCode::FORBIDDEN);
+
+    // 6. Skills & Plugins discovery + Default Permission Mode update
+    let skill_dir = project_b
+        .path()
+        .join(".rago")
+        .join("skills")
+        .join("vn-legal-review");
+    std::fs::create_dir_all(&skill_dir).unwrap();
+    std::fs::write(
+        skill_dir.join("SKILL.md"),
+        "---\nname: vn-legal-review\ndescription: Rà soát văn bản pháp quy theo NĐ 30/2020\n---\n\n# Quy trình\nKiểm tra trích dẫn.\n",
+    )
+    .unwrap();
+
+    let sp: Value = client
+        .get(format!("{base}/v1/studio/skills-plugins"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(sp["defaultPermissionMode"], "default");
+    assert!(
+        sp["skills"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["name"] == "vn-legal-review" && s["scope"] == "workspace")
+    );
+    assert!(sp["plugins"].as_array().unwrap().len() >= 5);
+
+    let toggled: Value = client
+        .post(format!(
+            "{base}/v1/studio/skills/workspace:vn-legal-review/toggle"
+        ))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(toggled["enabled"], true);
+
+    let perm_res: Value = client
+        .put(format!("{base}/v1/studio/permissions/default"))
+        .json(&json!({ "permissionMode": "auto" }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(perm_res["defaultPermissionMode"], "auto");
+}

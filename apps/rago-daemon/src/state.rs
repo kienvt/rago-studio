@@ -17,11 +17,14 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::{RwLock, mpsc};
 use uuid::Uuid;
 
-use crate::acp::{AcpMcpServerSpec, AcpMemberAdapter, AcpProcessManager};
+use crate::acp::{
+    AcpMcpServerSpec, AcpMemberAdapter, AcpProcessManager, AcpRunOverrides, PermissionMode,
+};
 use crate::approvals::PendingApprovalHub;
 use crate::governance_service::GovernanceStudioService;
 use crate::knowledge_service::KnowledgeStudioService;
 use crate::pii_store::SessionPiiRegistry;
+use crate::skills_service::SkillsPluginsService;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -101,6 +104,7 @@ pub struct StudioDaemonState {
     pub knowledge: Arc<KnowledgeEngine>,
     pub knowledge_studio: KnowledgeStudioService,
     pub governance: GovernanceStudioService,
+    pub skills: SkillsPluginsService,
 }
 
 impl StudioDaemonState {
@@ -199,12 +203,37 @@ impl StudioDaemonState {
         let knowledge_studio =
             KnowledgeStudioService::new(Arc::clone(&knowledge), pii_registry.clone()).await;
         let governance = GovernanceStudioService::new(&workspace_root.display().to_string());
+        let skills = SkillsPluginsService::new(&workspace_root);
+
+        // Hydrate active workspace from persisted governance state if its directory exists on disk.
+        let initial_ws = match governance.active_workspace().await {
+            Some(persisted) if std::path::Path::new(&persisted.root_path).is_dir() => {
+                StudioWorkspace {
+                    id: persisted.id,
+                    name: persisted.name,
+                    root_path: persisted.root_path,
+                    classification: persisted.classification,
+                    classification_level: persisted.classification_level,
+                    active_agent_id: if persisted.air_gap_locked {
+                        "rago:on-prem".to_string()
+                    } else {
+                        "acp:agy".to_string()
+                    },
+                }
+            }
+            _ => default_ws,
+        };
+        let initial_mode = if initial_ws.classification_level >= 4 {
+            OperatingMode::AirGapped
+        } else {
+            OperatingMode::Hybrid
+        };
 
         Self {
             workspace_root,
             auth_token,
-            operating_mode: Arc::new(RwLock::new(OperatingMode::Hybrid)),
-            workspace: Arc::new(RwLock::new(default_ws)),
+            operating_mode: Arc::new(RwLock::new(initial_mode)),
+            workspace: Arc::new(RwLock::new(initial_ws)),
             sessions: Arc::new(RwLock::new(sessions)),
             notebooks: Arc::new(RwLock::new(notebooks)),
             acp_manager: AcpProcessManager::new(),
@@ -213,10 +242,14 @@ impl StudioDaemonState {
             knowledge,
             knowledge_studio,
             governance,
+            skills,
         }
     }
 
-    pub fn build_kb_mcp_spec(&self) -> Vec<AcpMcpServerSpec> {
+    pub fn build_kb_mcp_spec(
+        &self,
+        active_workspace_root: &std::path::Path,
+    ) -> Vec<AcpMcpServerSpec> {
         let exe = std::env::current_exe()
             .map(|p| p.display().to_string())
             .unwrap_or_else(|_| "rago-daemon".to_string());
@@ -226,10 +259,21 @@ impl StudioDaemonState {
             args: vec![
                 "kb-mcp".to_string(),
                 "--workspace".to_string(),
-                self.workspace_root.display().to_string(),
+                active_workspace_root.display().to_string(),
             ],
             env: Vec::new(),
         }]
+    }
+
+    /// Resolves the active Workspace's real directory on disk (falling back to daemon `--workspace`).
+    pub async fn active_workspace_root(&self) -> PathBuf {
+        let ws = self.workspace.read().await;
+        let candidate = PathBuf::from(&ws.root_path);
+        if candidate.is_dir() {
+            candidate
+        } else {
+            self.workspace_root.clone()
+        }
     }
 
     pub async fn execute_kill_switch(&self) -> KillSwitchReport {
@@ -307,14 +351,56 @@ impl AgUiTargetResolver for StudioTargetResolver {
                 )));
             }
 
+            let active_root = self.state.active_workspace_root().await;
+            let permission_mode = match input
+                .forwarded_props
+                .get("permissionMode")
+                .and_then(|v| v.as_str())
+            {
+                Some(raw) if !raw.trim().is_empty() => PermissionMode::from_str_lossy(raw),
+                _ => self.state.skills.default_permission_mode().await,
+            };
+            let model_id = input
+                .forwarded_props
+                .get("modelId")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string);
+            let thought_level = input
+                .forwarded_props
+                .get("thoughtLevel")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string);
+            let extra_instructions = self
+                .state
+                .skills
+                .build_active_skills_prompt(&active_root)
+                .await;
+
+            let mcp_specs = if self.state.skills.is_plugin_enabled("kb-mcp-server").await {
+                self.state.build_kb_mcp_spec(&active_root)
+            } else {
+                Vec::new()
+            };
+
             let adapter = AcpMemberAdapter::new(
                 cfg,
-                self.state.workspace_root.clone(),
-                self.state.build_kb_mcp_spec(),
+                active_root,
+                mcp_specs,
                 self.state.acp_manager.clone(),
                 self.state.approvals.clone(),
                 self.state.pii_registry.clone(),
-            );
+            )
+            .with_overrides(AcpRunOverrides {
+                permission_mode,
+                model_id,
+                thought_level,
+                extra_instructions,
+            })
+            .with_governance(self.state.governance.clone());
             adapter.verify_classification_allowed(ctx.data_classification)?;
             return Ok(Arc::new(adapter));
         }

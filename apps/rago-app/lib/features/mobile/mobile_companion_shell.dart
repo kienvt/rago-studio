@@ -5,6 +5,7 @@ import '../../app/theme/studio_tokens.dart';
 import '../../app/widgets/civic_crest.dart';
 import '../../app/widgets/liquid_glass.dart';
 import '../../app/widgets/luminous_motion.dart';
+import '../../app/widgets/markdown_document_view.dart';
 import '../../core/daemon/studio_providers.dart';
 import 'mobile_connection_lock_view.dart';
 import 'mobile_notebooks_reader_view.dart';
@@ -348,14 +349,17 @@ class _MobileCompanionShellState extends ConsumerState<MobileCompanionShell> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            msg.text,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              height: 1.5,
-                              color: g.textPrimary,
-                            ),
-                          ),
+                          if (msg.text.isEmpty && msg.isStreaming)
+                            Text(
+                              'Đang tiếp nhận luồng AG-UI 1.0...',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontStyle: FontStyle.italic,
+                                color: g.textMuted,
+                              ),
+                            )
+                          else
+                            MarkdownDocumentView(markdown: msg.text),
                           const SizedBox(height: 10),
                           Row(
                             children: [

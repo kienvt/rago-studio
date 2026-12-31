@@ -130,12 +130,51 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let shutdown_state = state.clone();
+    let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel::<()>();
+
+    tokio::spawn(async move {
+        wait_for_shutdown_signal().await;
+        tracing::info!("Đang dừng rago-daemon (dọn tiến trình ACP & đóng kết nối)...");
+        let _ = shutdown_state.execute_kill_switch().await;
+        let _ = shutdown_tx.send(());
+
+        // Bounded drain: SSE streams (like /v1/studio/approvals/stream) can keep
+        // graceful shutdown alive indefinitely, so force-exit cleanly after 1.5s
+        // or immediately on a second Ctrl+C.
+        tokio::select! {
+            _ = tokio::time::sleep(std::time::Duration::from_millis(1500)) => {}
+            _ = wait_for_shutdown_signal() => {}
+        }
+        std::process::exit(0);
+    });
+
     axum::serve(listener, router)
         .with_graceful_shutdown(async move {
-            let _ = tokio::signal::ctrl_c().await;
-            let _ = shutdown_state.execute_kill_switch().await;
+            let _ = shutdown_rx.await;
         })
         .await?;
 
     Ok(())
+}
+
+async fn wait_for_shutdown_signal() {
+    #[cfg(unix)]
+    {
+        let mut sigterm =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).ok();
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {}
+            _ = async {
+                if let Some(ref mut s) = sigterm {
+                    s.recv().await;
+                } else {
+                    std::future::pending::<()>().await;
+                }
+            } => {}
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
+    }
 }

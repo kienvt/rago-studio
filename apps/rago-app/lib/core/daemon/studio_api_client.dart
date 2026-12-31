@@ -134,6 +134,287 @@ class PendingApprovalModel {
   }
 }
 
+class AcpConfigOptionChoice {
+  const AcpConfigOptionChoice({
+    required this.value,
+    required this.name,
+    this.description = '',
+  });
+
+  final String value;
+  final String name;
+  final String description;
+
+  factory AcpConfigOptionChoice.fromJson(Map<String, dynamic> json) {
+    return AcpConfigOptionChoice(
+      value: (json['value'] ?? json['modelId'] ?? json['id'] ?? '') as String,
+      name: (json['name'] ?? json['value'] ?? '') as String,
+      description: json['description'] as String? ?? '',
+    );
+  }
+}
+
+class AcpRuntimeOptionsModel {
+  const AcpRuntimeOptionsModel({
+    required this.agentId,
+    required this.ok,
+    this.currentModel = '',
+    this.models = const [],
+    this.currentThoughtLevel = 'high',
+    this.thoughtLevels = const [],
+    this.currentMode = 'default',
+    this.modes = const [],
+    this.error,
+  });
+
+  final String agentId;
+  final bool ok;
+  final String currentModel;
+  final List<AcpConfigOptionChoice> models;
+  final String currentThoughtLevel;
+  final List<AcpConfigOptionChoice> thoughtLevels;
+  final String currentMode;
+  final List<AcpConfigOptionChoice> modes;
+  final String? error;
+
+  factory AcpRuntimeOptionsModel.fromJson(Map<String, dynamic> json) {
+    final configList =
+        (json['configOptions'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+
+    String curModel = '';
+    List<AcpConfigOptionChoice> models = const [];
+    String curThought = 'high';
+    List<AcpConfigOptionChoice> thoughts = const [];
+    String curMode = 'default';
+    List<AcpConfigOptionChoice> modes = const [];
+
+    for (final cfg in configList) {
+      final id = cfg['id'] as String? ?? '';
+      final cur = cfg['currentValue'] as String? ?? '';
+      final opts = (cfg['options'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(AcpConfigOptionChoice.fromJson)
+          .toList();
+      if (id == 'model') {
+        curModel = cur;
+        models = opts;
+      } else if (id == 'thought_level') {
+        curThought = cur;
+        thoughts = opts;
+      } else if (id == 'mode') {
+        curMode = cur;
+        modes = opts;
+      }
+    }
+
+    if (models.isEmpty && json['models'] is Map<String, dynamic>) {
+      final mMap = json['models'] as Map<String, dynamic>;
+      curModel = mMap['currentModelId'] as String? ?? '';
+      models = (mMap['availableModels'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(AcpConfigOptionChoice.fromJson)
+          .toList();
+    }
+
+    return AcpRuntimeOptionsModel(
+      agentId: json['agentId'] as String? ?? '',
+      ok: json['ok'] as bool? ?? false,
+      currentModel: curModel,
+      models: models,
+      currentThoughtLevel: curThought,
+      thoughtLevels: thoughts,
+      currentMode: curMode,
+      modes: modes,
+      error: json['error'] as String?,
+    );
+  }
+}
+
+class SkillEntryModel {
+  const SkillEntryModel({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.scope,
+    required this.path,
+    required this.enabled,
+    required this.contentPreview,
+  });
+
+  final String id;
+  final String name;
+  final String description;
+  final String scope; // 'workspace' | 'user' | 'builtin'
+  final String path;
+  final bool enabled;
+  final String contentPreview;
+
+  SkillEntryModel copyWith({bool? enabled}) => SkillEntryModel(
+        id: id,
+        name: name,
+        description: description,
+        scope: scope,
+        path: path,
+        enabled: enabled ?? this.enabled,
+        contentPreview: contentPreview,
+      );
+
+  factory SkillEntryModel.fromJson(Map<String, dynamic> json) {
+    return SkillEntryModel(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      scope: json['scope'] as String? ?? 'workspace',
+      path: json['path'] as String? ?? '',
+      enabled: json['enabled'] as bool? ?? false,
+      contentPreview: json['contentPreview'] as String? ?? '',
+    );
+  }
+}
+
+class PluginEntryModel {
+  const PluginEntryModel({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.version,
+    required this.description,
+    required this.enabled,
+    required this.locked,
+    required this.status,
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final String version;
+  final String description;
+  final bool enabled;
+  final bool locked;
+  final String status;
+
+  PluginEntryModel copyWith({bool? enabled}) => PluginEntryModel(
+        id: id,
+        name: name,
+        category: category,
+        version: version,
+        description: description,
+        enabled: enabled ?? this.enabled,
+        locked: locked,
+        status: status,
+      );
+
+  factory PluginEntryModel.fromJson(Map<String, dynamic> json) {
+    return PluginEntryModel(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      category: json['category'] as String? ?? '',
+      version: json['version'] as String? ?? '0.4.0',
+      description: json['description'] as String? ?? '',
+      enabled: json['enabled'] as bool? ?? true,
+      locked: json['locked'] as bool? ?? false,
+      status: json['status'] as String? ?? '',
+    );
+  }
+}
+
+class WorkspaceFileEntry {
+  const WorkspaceFileEntry({
+    required this.name,
+    required this.relativePath,
+    required this.path,
+    required this.isDir,
+    required this.sizeBytes,
+    this.extension = '',
+  });
+
+  final String name;
+  final String relativePath;
+  final String path;
+  final bool isDir;
+  final int sizeBytes;
+  final String extension;
+
+  factory WorkspaceFileEntry.fromJson(Map<String, dynamic> json) {
+    final name = json['name'] as String? ?? '';
+    return WorkspaceFileEntry(
+      name: name,
+      relativePath: json['relativePath'] as String? ?? name,
+      path: json['path'] as String? ?? '',
+      isDir: json['isDir'] as bool? ?? false,
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
+      extension: json['extension'] as String? ?? '',
+    );
+  }
+}
+
+class ActiveWorkspaceFilesResult {
+  const ActiveWorkspaceFilesResult({
+    required this.rootPath,
+    required this.currentPath,
+    this.parentPath,
+    required this.exists,
+    required this.entries,
+  });
+
+  final String rootPath;
+  final String currentPath;
+  final String? parentPath;
+  final bool exists;
+  final List<WorkspaceFileEntry> entries;
+}
+
+class WorkspaceFileDocument {
+  const WorkspaceFileDocument({
+    required this.name,
+    required this.relativePath,
+    required this.extension,
+    required this.kind,
+    required this.sizeBytes,
+    required this.truncated,
+    required this.piiCount,
+    required this.content,
+    required this.maskedContent,
+    this.imageBase64,
+  });
+
+  final String name;
+  final String relativePath;
+  final String extension;
+  final String kind; // 'markdown' | 'code' | 'text' | 'image' | 'pdf' | 'binary'
+  final int sizeBytes;
+  final bool truncated;
+  final int piiCount;
+  final String content;
+  final String maskedContent;
+  final String? imageBase64;
+
+  factory WorkspaceFileDocument.fromJson(Map<String, dynamic> json) {
+    return WorkspaceFileDocument(
+      name: json['name'] as String? ?? '',
+      relativePath: json['relativePath'] as String? ?? '',
+      extension: json['extension'] as String? ?? '',
+      kind: json['kind'] as String? ?? 'text',
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
+      truncated: json['truncated'] as bool? ?? false,
+      piiCount: (json['piiCount'] as num?)?.toInt() ?? 0,
+      content: json['content'] as String? ?? '',
+      maskedContent: json['maskedContent'] as String? ?? '',
+      imageBase64: json['imageBase64'] as String?,
+    );
+  }
+}
+
+class ApiCallResult {
+  const ApiCallResult({this.data, this.errorMessage, required this.ok});
+
+  final Map<String, dynamic>? data;
+  final String? errorMessage;
+  final bool ok;
+}
+
 /// Unified HTTP + AG-UI 1.0 SSE client connecting both Flutter Desktop (loopback)
 /// and Flutter Mobile Companion (Tailscale/Cloudflare Tunnel) to `rago-daemon`.
 class StudioApiClient {
@@ -241,6 +522,9 @@ class StudioApiClient {
     required String agentId,
     required String classification,
     required String prompt,
+    String? permissionMode,
+    String? modelId,
+    String? thoughtLevel,
   }) async* {
     final req = http.Request('POST', Uri.parse('$baseUrl/v1/ag-ui'));
     req.headers.addAll(_headers);
@@ -261,6 +545,11 @@ class StudioApiClient {
       'forwardedProps': {
         'agentId': agentId,
         'classification': classification,
+        if (permissionMode != null && permissionMode.isNotEmpty)
+          'permissionMode': permissionMode,
+        if (modelId != null && modelId.isNotEmpty) 'modelId': modelId,
+        if (thoughtLevel != null && thoughtLevel.isNotEmpty)
+          'thoughtLevel': thoughtLevel,
       },
     });
 
@@ -327,6 +616,176 @@ class StudioApiClient {
           .timeout(const Duration(seconds: 3));
       if (resp.statusCode >= 200 && resp.statusCode < 300) {
         return resp.body;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<ApiCallResult> postJsonResult(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    try {
+      final resp = await _client
+          .post(
+            Uri.parse('$baseUrl$path'),
+            headers: _headers,
+            body: body == null ? null : jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 4));
+      final decoded = resp.body.isEmpty ? <String, dynamic>{} : jsonDecode(resp.body);
+      final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        return ApiCallResult(ok: true, data: map);
+      }
+      final errObj = map['error'];
+      final msg = errObj is Map<String, dynamic>
+          ? (errObj['message'] as String? ?? 'HTTP ${resp.statusCode}')
+          : 'HTTP ${resp.statusCode}';
+      return ApiCallResult(ok: false, errorMessage: msg);
+    } catch (_) {
+      return const ApiCallResult(ok: false, errorMessage: null);
+    }
+  }
+
+  Future<ApiCallResult> patchJsonResult(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    try {
+      final resp = await _client
+          .patch(
+            Uri.parse('$baseUrl$path'),
+            headers: _headers,
+            body: body == null ? null : jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 4));
+      final decoded = resp.body.isEmpty ? <String, dynamic>{} : jsonDecode(resp.body);
+      final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        return ApiCallResult(ok: true, data: map);
+      }
+      final errObj = map['error'];
+      final msg = errObj is Map<String, dynamic>
+          ? (errObj['message'] as String? ?? 'HTTP ${resp.statusCode}')
+          : 'HTTP ${resp.statusCode}';
+      return ApiCallResult(ok: false, errorMessage: msg);
+    } catch (_) {
+      return const ApiCallResult(ok: false, errorMessage: null);
+    }
+  }
+
+  Future<ActiveWorkspaceFilesResult?> listActiveWorkspaceFiles({
+    String path = '',
+  }) async {
+    final query = path.trim().isEmpty
+        ? ''
+        : '?path=${Uri.encodeQueryComponent(path.trim())}';
+    final data = await getJson('/v1/studio/workspaces/active/files$query');
+    if (data == null) return null;
+    final raw = data['entries'] as List<dynamic>? ?? const [];
+    return ActiveWorkspaceFilesResult(
+      rootPath: data['rootPath'] as String? ?? '',
+      currentPath: data['currentPath'] as String? ?? '',
+      parentPath: data['parentPath'] as String?,
+      exists: data['exists'] as bool? ?? false,
+      entries: raw
+          .whereType<Map<String, dynamic>>()
+          .map(WorkspaceFileEntry.fromJson)
+          .toList(),
+    );
+  }
+
+  Future<(WorkspaceFileDocument?, String?)> readActiveWorkspaceFile(
+    String relativePath,
+  ) async {
+    try {
+      final resp = await _client
+          .get(
+            Uri.parse(
+              '$baseUrl/v1/studio/workspaces/active/file?path=${Uri.encodeQueryComponent(relativePath)}',
+            ),
+            headers: _headers,
+          )
+          .timeout(const Duration(seconds: 6));
+      final decoded =
+          resp.body.isEmpty ? <String, dynamic>{} : jsonDecode(resp.body);
+      final map =
+          decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        return (WorkspaceFileDocument.fromJson(map), null);
+      }
+      final errObj = map['error'];
+      final msg = errObj is Map<String, dynamic>
+          ? (errObj['message'] as String? ?? 'HTTP ${resp.statusCode}')
+          : 'HTTP ${resp.statusCode}';
+      return (null, msg);
+    } catch (e) {
+      return (null, 'Không thể kết nối rago-daemon để đọc tệp ($e)');
+    }
+  }
+
+  Future<AcpRuntimeOptionsModel?> getAcpRuntimeOptions(
+    String agentId, {
+    bool refresh = false,
+  }) async {
+    try {
+      final resp = await _client
+          .get(
+            Uri.parse(
+              '$baseUrl/v1/studio/acp-agents/$agentId/options${refresh ? "?refresh=true" : ""}',
+            ),
+            headers: _headers,
+          )
+          .timeout(const Duration(seconds: 12));
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        final decoded = jsonDecode(resp.body);
+        if (decoded is Map<String, dynamic>) {
+          return AcpRuntimeOptionsModel.fromJson(decoded);
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> getSkillsAndPlugins() =>
+      getJson('/v1/studio/skills-plugins');
+
+  Future<bool?> toggleSkill(String skillId) async {
+    final res = await postJson(
+      '/v1/studio/skills/${Uri.encodeComponent(skillId)}/toggle',
+    );
+    return res?['enabled'] as bool?;
+  }
+
+  Future<String?> readSkillContent(String skillId) async {
+    final res = await getJson(
+      '/v1/studio/skills/${Uri.encodeComponent(skillId)}/content',
+    );
+    return res?['content'] as String?;
+  }
+
+  Future<bool?> togglePlugin(String pluginId) async {
+    final res = await postJson(
+      '/v1/studio/plugins/${Uri.encodeComponent(pluginId)}/toggle',
+    );
+    return res?['enabled'] as bool?;
+  }
+
+  Future<String?> setDefaultPermissionMode(String mode) async {
+    try {
+      final resp = await _client
+          .put(
+            Uri.parse('$baseUrl/v1/studio/permissions/default'),
+            headers: _headers,
+            body: jsonEncode({'permissionMode': mode}),
+          )
+          .timeout(const Duration(seconds: 3));
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        final decoded = jsonDecode(resp.body);
+        if (decoded is Map<String, dynamic>) {
+          return decoded['defaultPermissionMode'] as String?;
+        }
       }
     } catch (_) {}
     return null;

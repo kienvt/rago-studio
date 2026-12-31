@@ -94,6 +94,8 @@ pub struct AcpSessionNewResult {
     pub modes: Option<Value>,
     #[serde(default)]
     pub models: Option<Value>,
+    #[serde(default)]
+    pub config_options: Vec<Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

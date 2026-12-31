@@ -30,10 +30,117 @@ class _WorkspaceSwitcherScreenState
   String _filter = 'ALL';
   String _search = '';
 
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(governanceProvider.notifier).syncWorkspacesFromDaemon(),
+    );
+  }
+
+  Future<void> _showRebindFolderDialog(WorkspaceCardItem ws) async {
+    final pathCtrl = TextEditingController(text: ws.rootPath);
+    bool createIfMissing = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text('Gắn thư mục cục bộ — ${ws.name}'),
+          content: SizedBox(
+            width: 480,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Thư mục này sẽ trở thành cwd, WorkspaceJail và phạm vi tìm kiếm kb-mcp cho mọi ACP Agent (agy acp, pi-acp, claude-agent-acp) khi bạn mở Không gian này.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: StudioTokens.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: pathCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Đường dẫn thư mục trên máy (Root Path)',
+                    hintText: '/Users/.../Workspace/du-an-cua-ban',
+                    prefixIcon: Icon(Icons.folder_open_outlined, size: 18),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Material(
+                  type: MaterialType.transparency,
+                  child: CheckboxListTile(
+                    value: createIfMissing,
+                    onChanged: (v) =>
+                        setLocal(() => createIfMissing = v ?? false),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text(
+                      'Tự động tạo thư mục nếu chưa tồn tại trên đĩa',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Hủy'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Gắn thư mục'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && pathCtrl.text.trim().isNotEmpty) {
+      final err = await ref.read(governanceProvider.notifier).updateWorkspaceRoot(
+            id: ws.id,
+            rootPath: pathCtrl.text.trim(),
+            createDirIfMissing: createIfMissing,
+          );
+      if (!mounted) return;
+      if (err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(err),
+            backgroundColor: StudioTokens.civicRed,
+          ),
+        );
+      } else {
+        final gov = ref.read(governanceProvider);
+        if (gov.activeWorkspaceId == ws.id) {
+          ref.read(studioProvider.notifier).setWorkspace(
+                name: ws.name,
+                classification: ws.classification,
+                rootPath: pathCtrl.text.trim(),
+              );
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Đã gắn thư mục ${pathCtrl.text.trim()}'),
+          ),
+        );
+      }
+    }
+    pathCtrl.dispose();
+  }
+
   Future<void> _showCreateWorkspaceDialog() async {
     final nameCtrl = TextEditingController();
     final agencyCtrl =
         TextEditingController(text: 'Cục Chuyển đổi số Quốc gia');
+    final rootCtrl = TextEditingController(
+      text: ref.read(studioProvider).workspaceRootPath,
+    );
+    bool createIfMissing = false;
     String cls = 'NỘI BỘ';
     final ok = await showDialog<bool>(
       context: context,
@@ -41,7 +148,7 @@ class _WorkspaceSwitcherScreenState
         builder: (ctx, setLocal) => AlertDialog(
           title: const Text('Tạo Không gian làm việc cô lập mới'),
           content: SizedBox(
-            width: 440,
+            width: 480,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,7 +165,34 @@ class _WorkspaceSwitcherScreenState
                   controller: agencyCtrl,
                   decoration: const InputDecoration(labelText: 'Đơn vị chủ quản'),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: rootCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Thư mục dự án trên máy (Root Path)',
+                    hintText: '/Users/.../Workspace/du-an-cua-ban',
+                    helperText:
+                        'ACP agent (agy, pi, claude) & WorkspaceJail sẽ chạy trong thư mục này',
+                    prefixIcon: Icon(Icons.folder_outlined, size: 18),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Material(
+                  type: MaterialType.transparency,
+                  child: CheckboxListTile(
+                    value: createIfMissing,
+                    onChanged: (v) =>
+                        setLocal(() => createIfMissing = v ?? false),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text(
+                      'Tự động tạo thư mục nếu chưa tồn tại',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 const Text(
                   'Mức độ mật tối đa:',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -97,14 +231,25 @@ class _WorkspaceSwitcherScreenState
       ),
     );
     if (ok == true && nameCtrl.text.trim().isNotEmpty) {
-      ref.read(governanceProvider.notifier).createWorkspace(
+      final err = await ref.read(governanceProvider.notifier).createWorkspace(
             name: nameCtrl.text.trim(),
             agency: agencyCtrl.text.trim(),
             classification: cls,
+            rootPath: rootCtrl.text.trim(),
+            createDirIfMissing: createIfMissing,
           );
+      if (mounted && err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(err),
+            backgroundColor: StudioTokens.civicRed,
+          ),
+        );
+      }
     }
     nameCtrl.dispose();
     agencyCtrl.dispose();
+    rootCtrl.dispose();
   }
 
   @override
@@ -235,7 +380,7 @@ class _WorkspaceSwitcherScreenState
                                 ),
                                 SizedBox(height: 4),
                                 Text(
-                                  'Mỗi không gian làm việc được cô lập hoàn toàn về Sổ tay MCP, chính sách PolicyGate và mức độ mật tối đa.',
+                                  'Mỗi không gian gắn với một thư mục dự án thực tế trên máy (cwd & WorkspaceJail cho agy acp / ACP agents), Sổ tay kb-mcp, chính sách PolicyGate và khóa Air-Gap theo mức độ mật.',
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: StudioTokens.textSecondary,
@@ -291,11 +436,14 @@ class _WorkspaceSwitcherScreenState
                                   child: _WorkspaceCard(
                                     ws: ws,
                                     active: ws.id == gov.activeWorkspaceId,
-                                    onOpen: () {
-                                      govCtrl.activateWorkspace(ws.id);
+                                    onRebindFolder: () =>
+                                        _showRebindFolderDialog(ws),
+                                    onOpen: () async {
+                                      await govCtrl.activateWorkspace(ws.id);
                                       studioCtrl.setWorkspace(
                                         name: ws.name,
                                         classification: ws.classification,
+                                        rootPath: ws.rootPath,
                                       );
                                       widget.onOpenWorkspace();
                                     },
@@ -341,11 +489,13 @@ class _WorkspaceCard extends StatelessWidget {
     required this.ws,
     required this.active,
     required this.onOpen,
+    required this.onRebindFolder,
   });
 
   final WorkspaceCardItem ws;
   final bool active;
   final VoidCallback onOpen;
+  final VoidCallback onRebindFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -390,7 +540,52 @@ class _WorkspaceCard extends StatelessWidget {
               color: StudioTokens.textSecondary,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: StudioTokens.bgSubtle,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: StudioTokens.borderDefault),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.folder_outlined,
+                  size: 14,
+                  color: StudioTokens.mobiBlue,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    ws.rootPath.isEmpty ? '(Chưa gắn thư mục)' : ws.rootPath,
+                    overflow: TextOverflow.ellipsis,
+                    style: StudioTheme.mono(
+                      size: 11,
+                      color: StudioTokens.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: onRebindFolder,
+                  borderRadius: BorderRadius.circular(6),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    child: Text(
+                      'Đổi thư mục',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: StudioTokens.mobiBlue,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 6,

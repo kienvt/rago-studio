@@ -16,11 +16,13 @@ pub mod knowledge_service;
 pub mod persistence;
 pub mod pii_store;
 pub mod routes;
+pub mod skills_service;
 pub mod state;
 
 pub use acp::{
     AcpAgentConfig, AcpBridgeClient, AcpClientHost, AcpHandshakeResult, AcpMemberAdapter,
-    AcpProcessManager, AcpScanEntry, StudioAcpHost,
+    AcpProcessManager, AcpRunOverrides, AcpRuntimeOptions, AcpScanEntry, PermissionMode,
+    StudioAcpHost,
 };
 pub use approvals::{
     ApprovalActionKind, ApprovalRiskLevel, ApprovalStreamEvent, PendingApprovalHub,
@@ -38,6 +40,7 @@ pub use knowledge_service::{
 };
 pub use pii_store::{PiiTokenSummary, SessionPiiRegistry};
 pub use routes::build_router;
+pub use skills_service::{PluginEntry, SkillEntry, SkillsPluginsService};
 pub use state::{
     DaemonBootstrapInfo, KillSwitchReport, OperatingMode, StudioDaemonState, StudioNotebookSummary,
     StudioSessionSummary, StudioTargetResolver, StudioWorkspace, parse_classification_str,

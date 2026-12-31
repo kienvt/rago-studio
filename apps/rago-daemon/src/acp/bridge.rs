@@ -453,6 +453,23 @@ impl AcpBridgeClient {
         Ok(())
     }
 
+    pub async fn session_set_config_option(
+        &self,
+        session_id: &str,
+        config_id: &str,
+        value: &str,
+    ) -> Result<Value, RagoError> {
+        self.rpc_call(
+            "session/set_config_option",
+            json!({
+                "sessionId": session_id,
+                "configId": config_id,
+                "value": value,
+            }),
+        )
+        .await
+    }
+
     pub async fn subscribe_session(&self, session_id: &str) -> mpsc::Receiver<AcpSessionEvent> {
         let (tx, rx) = mpsc::channel(256);
         self.subscribers

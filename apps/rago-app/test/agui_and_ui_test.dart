@@ -4,10 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rago_app/app/layout/studio_desktop_shell.dart';
 import 'package:rago_app/app/theme/studio_theme.dart';
 import 'package:rago_app/app/theme/studio_tokens.dart';
+import 'package:rago_app/app/widgets/markdown_document_view.dart';
 import 'package:rago_app/core/agui/agui_events.dart';
 import 'package:rago_app/core/daemon/daemon_sidecar.dart';
+import 'package:rago_app/core/daemon/studio_providers.dart';
 import 'package:rago_app/features/infra/inference_storage_sync_screen.dart';
 import 'package:rago_app/features/infra/mcp_servers_registry_screen.dart';
+import 'package:rago_app/features/infra/skills_plugins_screen.dart';
 import 'package:rago_app/features/notebooks/document_chunk_inspector_screen.dart';
 import 'package:rago_app/features/notebooks/notebook_detail_screen.dart';
 import 'package:rago_app/features/notebooks/notebooks_dashboard_screen.dart';
@@ -18,6 +21,7 @@ import 'package:rago_app/features/security/live_session_pii_vault_screen.dart';
 import 'package:rago_app/features/security/policygate_rules_editor_screen.dart';
 import 'package:rago_app/features/workspace/split_multi_agent_screen.dart';
 import 'package:rago_app/features/workspace/templates_slash_library_screen.dart';
+import 'package:rago_app/features/workspace/workspace_files_screen.dart';
 import 'package:rago_app/main.dart';
 
 void main() {
@@ -345,5 +349,125 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 120));
     }
+  });
+
+  testWidgets('Renders Workspace File Browser & GFM Markdown Viewer cleanly without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 853);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final headings = extractMarkdownHeadings(
+      '# Tiêu đề chính\n## Mục 1\n```md\n# Không phải heading\n```\n### Mục 1.1\n',
+    );
+    expect(headings.length, 3);
+    expect(headings[0].text, 'Tiêu đề chính');
+    expect(headings[2].level, 3);
+
+    var attached = false;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: StudioTheme.light(),
+          home: StudioDesktopShell(
+            activeRoute: StudioRoute.workspaceFiles,
+            onNavigate: (_) {},
+            child: WorkspaceFilesScreen(
+              onAttachToChat: () => attached = true,
+              onOpenOcrQueue: () {},
+              onSwitchWorkspace: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('Trình duyệt Tệp'), findsOneWidget);
+    expect(find.text('Markdown'), findsOneWidget);
+    await tester.tap(find.text('Che PII'));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.tap(find.text('Mã gốc'));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.tap(find.text('Hỏi Agent'));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(attached, isTrue);
+  });
+
+  testWidgets('Chat renders complex agy acp Markdown and long shell tool names without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 853);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    final ctrl = container.read(studioProvider.notifier);
+    ctrl.state = ctrl.state.copyWith(
+      messages: [
+        const ChatEntry(
+          id: 'u_md',
+          role: 'user',
+          text: 'Tóm tắt cấu trúc dự án giúp tôi',
+        ),
+        const ChatEntry(
+          id: 'a_md',
+          role: 'assistant',
+          agentLabel: 'agy',
+          thinkingSteps: ['Kiểm tra cấu trúc Cargo.toml và apps/'],
+          toolName:
+              'ls -la && for f in README.md package.json pyproject.toml go.mod Cargo.toml; do if [ -f "\$f" ]; then head -n 40 "\$f"; fi; done',
+          toolOutput: '{"exitCode": 0}',
+          toolDurationMs: 142,
+          text: '## Tổng quan dự án\n\n'
+              'Thư mục hiện tại là [`/Users/kienvt/Workspace/SRC/rago-studio`](file:///Users/kienvt/Workspace/SRC/rago-studio).\n\n'
+              '| Thành phần | Công nghệ |\n'
+              '| --- | --- |\n'
+              '| `apps/rago-daemon` | **Rust / Axum** |\n'
+              '| `apps/rago-app` | **Flutter 3.50** |\n\n'
+              '```bash\n'
+              'cargo run -p rago-daemon -- --no-auth\n'
+              '```',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const RagoStudioApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.textContaining('Tổng quan dự án'), findsOneWidget);
+    expect(find.textContaining('cargo run -p rago-daemon'), findsOneWidget);
+  });
+
+  testWidgets('Renders Skills, Plugins & Permission Modes Settings screen cleanly without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 853);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: StudioTheme.light(),
+          home: StudioDesktopShell(
+            activeRoute: StudioRoute.skillsPlugins,
+            onNavigate: (_) {},
+            child: SkillsPluginsScreen(onNavigate: (_) {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(
+      find.text('Phân quyền thực thi, Skills (SKILL.md) & Plugins'),
+      findsOneWidget,
+    );
+    expect(find.text('Tự động (Auto)'), findsOneWidget);
+    await tester.tap(find.text('Tự động (Auto)'));
+    await tester.pump(const Duration(milliseconds: 120));
   });
 }

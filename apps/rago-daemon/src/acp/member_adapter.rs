@@ -36,9 +36,56 @@ use crate::approvals::{
     PendingApprovalItem, StudioApprovalDecision,
 };
 use crate::diff::compute_unified_diff;
+use crate::governance_service::GovernanceStudioService;
 use crate::pii_store::SessionPiiRegistry;
 
 const DEFAULT_APPROVAL_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// Execution permission profile governing HITL vs. automated execution inside `WorkspaceJail`.
+/// Even in `Auto` mode, hard `PolicyGate` denylists (`.env`, `*.pem`, `rm -rf /`, Air-Gap `MẬT`)
+/// and `WorkspaceJail` confinement ALWAYS remain strictly enforced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PermissionMode {
+    /// Ask human approval (HITL) before edits, commands, and external ACP permission requests.
+    #[default]
+    Default,
+    /// Strictly read-only: blocks all file writes and shell commands; passes `plan` mode to ACP.
+    Plan,
+    /// Auto-approve file writes inside `WorkspaceJail`; still ask HITL for shell commands.
+    AcceptEdits,
+    /// Auto-approve workspace edits, safe shell commands, and ACP permissions without blocking HITL.
+    Auto,
+}
+
+impl PermissionMode {
+    pub fn from_str_lossy(raw: &str) -> Self {
+        match raw.trim().to_lowercase().as_str() {
+            "plan" | "read_only" | "readonly" => Self::Plan,
+            "accept_edits" | "accept-edits" | "edits" => Self::AcceptEdits,
+            "auto" | "yolo" | "bypass" | "autonomous" => Self::Auto,
+            _ => Self::Default,
+        }
+    }
+
+    pub fn as_acp_mode_id(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Plan => "plan",
+            Self::AcceptEdits => "accept-edits",
+            Self::Auto => "auto",
+        }
+    }
+}
+
+/// Optional per-run overrides forwarded from `POST /v1/ag-ui` (`forwardedProps`).
+#[derive(Debug, Clone, Default)]
+pub struct AcpRunOverrides {
+    pub permission_mode: PermissionMode,
+    pub model_id: Option<String>,
+    pub thought_level: Option<String>,
+    pub extra_instructions: Option<String>,
+}
 
 struct TerminalRecord {
     output: String,
@@ -55,6 +102,8 @@ pub struct StudioAcpHost {
     sandbox: Arc<dyn SandboxBackend>,
     approvals: PendingApprovalHub,
     approval_timeout: Duration,
+    permission_mode: PermissionMode,
+    governance: Option<GovernanceStudioService>,
     terminals: Arc<Mutex<HashMap<String, TerminalRecord>>>,
 }
 
@@ -73,12 +122,24 @@ impl StudioAcpHost {
             sandbox: default_os_sandbox(),
             approvals,
             approval_timeout: DEFAULT_APPROVAL_TIMEOUT,
+            permission_mode: PermissionMode::Default,
+            governance: None,
             terminals: Arc::new(Mutex::new(HashMap::new())),
         })
     }
 
     pub fn with_approval_timeout(mut self, timeout: Duration) -> Self {
         self.approval_timeout = timeout;
+        self
+    }
+
+    pub fn with_permission_mode(mut self, mode: PermissionMode) -> Self {
+        self.permission_mode = mode;
+        self
+    }
+
+    pub fn with_governance(mut self, governance: GovernanceStudioService) -> Self {
+        self.governance = Some(governance);
         self
     }
 }
@@ -108,6 +169,51 @@ impl AcpClientHost for StudioAcpHost {
             .and_then(|tc| tc.get("rawInput"))
             .map(|v| v.to_string())
             .or_else(|| (!req.arguments.is_null()).then(|| req.arguments.to_string()));
+
+        // Hard PolicyGate check BEFORE any auto-approval!
+        if let Some(ref gov) = self.governance {
+            let inspect_str = command_preview.as_deref().unwrap_or(&tool_name);
+            let verdict = gov.simulate_policy_check("shell", inspect_str).await;
+            if verdict.verdict == "DENY" {
+                gov.append_audit(
+                    &format!("acp:{}", self.agent_id),
+                    "policy_block",
+                    &tool_name,
+                    "Bị chặn",
+                    &verdict.explanation,
+                )
+                .await;
+                return AcpHostPermissionDecision::Cancelled;
+            }
+        }
+
+        // PermissionMode::Plan blocks write/exec permissions fail-closed.
+        if self.permission_mode == PermissionMode::Plan {
+            return AcpHostPermissionDecision::Cancelled;
+        }
+
+        // PermissionMode::Auto approves safe workspace permissions without HITL wait,
+        // while still recording an immutable BLAKE3 audit log entry.
+        if self.permission_mode == PermissionMode::Auto {
+            if let Some(ref gov) = self.governance {
+                gov.append_audit(
+                    &format!("acp:{}", self.agent_id),
+                    "auto_approve",
+                    &tool_name,
+                    "Thành công",
+                    "Chế độ Tự động (Auto) đã duyệt thao tác trong phạm vi WorkspaceJail",
+                )
+                .await;
+            }
+            let option_id = pick_option_id(&options, "allow_once")
+                .or_else(|| pick_option_id(&options, "allow_always"))
+                .or_else(|| options.first().map(|o| o.option_id.clone()))
+                .unwrap_or_else(|| "allow_once".to_string());
+            return AcpHostPermissionDecision::Selected {
+                option_id,
+                legacy_outcome: "allow_once".to_string(),
+            };
+        }
 
         let item = PendingApprovalItem {
             id: format!("apr_{}", Uuid::new_v4().simple()),
@@ -190,6 +296,20 @@ impl AcpClientHost for StudioAcpHost {
     }
 
     async fn write_text_file(&self, req: &FsWriteTextFileParams) -> Result<(), RagoError> {
+        if self.permission_mode == PermissionMode::Plan {
+            return Err(RagoError::PolicyDenied(
+                "Chế độ Chỉ đọc (Plan) đang bật: không cho phép ghi tệp".to_string(),
+            ));
+        }
+
+        // 0. Hard PolicyGate glob blocklist check (cannot be bypassed even in Auto/AcceptEdits).
+        if let Some(ref gov) = self.governance {
+            let verdict = gov.simulate_policy_check("write", &req.path).await;
+            if verdict.verdict == "DENY" {
+                return Err(RagoError::PolicyDenied(verdict.explanation));
+            }
+        }
+
         // 1. Strict WorkspaceJail canonicalization & symlink escape check.
         let resolved = self.jail.resolve_for_write(&req.path)?;
 
@@ -197,50 +317,69 @@ impl AcpClientHost for StudioAcpHost {
         let old_text = tokio::fs::read_to_string(&resolved).await.ok();
         let diff = compute_unified_diff(&req.path, old_text.as_deref(), &req.content, 3);
 
-        // 3. Require explicit HITL approval via PendingApprovalHub (Desktop Diff Review / Mobile).
-        let item = PendingApprovalItem {
-            id: format!("apr_{}", Uuid::new_v4().simple()),
-            session_id: self.session_id.clone(),
-            agent_id: self.agent_id.clone(),
-            tool_call_id: format!("write_{}", Uuid::new_v4().simple()),
-            action_kind: ApprovalActionKind::WriteFile,
-            tool_name: "fs/write_text_file".to_string(),
-            title: format!("Đối chiếu thay đổi tệp: {}", req.path),
-            summary: format!(
-                "+{} / -{} dòng ({} hunks)",
-                diff.stats.added_lines, diff.stats.removed_lines, diff.stats.total_hunks
-            ),
-            policy_notice: "PolicyGate: Kiểm duyệt Unified Diff trước khi ghi xuống đĩa cục bộ"
-                .to_string(),
-            risk_level: ApprovalRiskLevel::Medium,
-            command_preview: None,
-            diff_preview: Some(diff),
-            options: vec![
-                ApprovalOptionItem {
-                    option_id: "allow_once".to_string(),
-                    label: "Chấp nhận thay đổi".to_string(),
-                    kind: "allow_once".to_string(),
-                },
-                ApprovalOptionItem {
-                    option_id: "reject_once".to_string(),
-                    label: "Từ chối".to_string(),
-                    kind: "reject_once".to_string(),
-                },
-            ],
-            created_at: Utc::now(),
-        };
+        // 3. Auto-approve in AcceptEdits / Auto modes (logged to BLAKE3 audit); else require HITL.
+        if matches!(
+            self.permission_mode,
+            PermissionMode::AcceptEdits | PermissionMode::Auto
+        ) {
+            if let Some(ref gov) = self.governance {
+                gov.append_audit(
+                    &format!("acp:{}", self.agent_id),
+                    "auto_write_file",
+                    &req.path,
+                    "Thành công",
+                    &format!(
+                        "Tự duyệt ghi tệp (+{}/-{} dòng) theo chế độ {:?}",
+                        diff.stats.added_lines, diff.stats.removed_lines, self.permission_mode
+                    ),
+                )
+                .await;
+            }
+        } else {
+            let item = PendingApprovalItem {
+                id: format!("apr_{}", Uuid::new_v4().simple()),
+                session_id: self.session_id.clone(),
+                agent_id: self.agent_id.clone(),
+                tool_call_id: format!("write_{}", Uuid::new_v4().simple()),
+                action_kind: ApprovalActionKind::WriteFile,
+                tool_name: "fs/write_text_file".to_string(),
+                title: format!("Đối chiếu thay đổi tệp: {}", req.path),
+                summary: format!(
+                    "+{} / -{} dòng ({} hunks)",
+                    diff.stats.added_lines, diff.stats.removed_lines, diff.stats.total_hunks
+                ),
+                policy_notice: "PolicyGate: Kiểm duyệt Unified Diff trước khi ghi xuống đĩa cục bộ"
+                    .to_string(),
+                risk_level: ApprovalRiskLevel::Medium,
+                command_preview: None,
+                diff_preview: Some(diff),
+                options: vec![
+                    ApprovalOptionItem {
+                        option_id: "allow_once".to_string(),
+                        label: "Chấp nhận thay đổi".to_string(),
+                        kind: "allow_once".to_string(),
+                    },
+                    ApprovalOptionItem {
+                        option_id: "reject_once".to_string(),
+                        label: "Từ chối".to_string(),
+                        kind: "reject_once".to_string(),
+                    },
+                ],
+                created_at: Utc::now(),
+            };
 
-        let action_key = format!("acp:{}:fs/write_text_file:{}", self.agent_id, req.path);
-        let res = self
-            .approvals
-            .request_and_wait(item, &action_key, self.approval_timeout)
-            .await;
+            let action_key = format!("acp:{}:fs/write_text_file:{}", self.agent_id, req.path);
+            let res = self
+                .approvals
+                .request_and_wait(item, &action_key, self.approval_timeout)
+                .await;
 
-        if res.decision == StudioApprovalDecision::Deny {
-            return Err(RagoError::PolicyDenied(format!(
-                "Người dùng đã từ chối ghi tệp '{}'",
-                req.path
-            )));
+            if res.decision == StudioApprovalDecision::Deny {
+                return Err(RagoError::PolicyDenied(format!(
+                    "Người dùng đã từ chối ghi tệp '{}'",
+                    req.path
+                )));
+            }
         }
 
         if let Some(parent) = resolved.parent() {
@@ -261,56 +400,84 @@ impl AcpClientHost for StudioAcpHost {
     }
 
     async fn terminal_create(&self, req: &TerminalCreateParams) -> Result<String, RagoError> {
+        if self.permission_mode == PermissionMode::Plan {
+            return Err(RagoError::PolicyDenied(
+                "Chế độ Chỉ đọc (Plan) đang bật: không cho phép chạy lệnh Shell".to_string(),
+            ));
+        }
+
         let full_cmd = if req.args.is_empty() {
             req.command.clone()
         } else {
             format!("{} {}", req.command, req.args.join(" "))
         };
 
-        let item = PendingApprovalItem {
-            id: format!("apr_{}", Uuid::new_v4().simple()),
-            session_id: self.session_id.clone(),
-            agent_id: self.agent_id.clone(),
-            tool_call_id: format!("term_{}", Uuid::new_v4().simple()),
-            action_kind: ApprovalActionKind::ExecTerminal,
-            tool_name: "terminal/create".to_string(),
-            title: "Agent yêu cầu thực thi lệnh Shell".to_string(),
-            summary: format!("Chạy trong OS Sandbox tại workspace: {full_cmd}"),
-            policy_notice: "PolicyGate: Thực thi lệnh hệ thống qua OS Sandbox (env đã lọc sạch)"
-                .to_string(),
-            risk_level: ApprovalRiskLevel::High,
-            command_preview: Some(full_cmd.clone()),
-            diff_preview: None,
-            options: vec![
-                ApprovalOptionItem {
-                    option_id: "allow_once".to_string(),
-                    label: "Cho phép một lần".to_string(),
-                    kind: "allow_once".to_string(),
-                },
-                ApprovalOptionItem {
-                    option_id: "allow_always".to_string(),
-                    label: "Luôn cho phép trong phiên".to_string(),
-                    kind: "allow_always".to_string(),
-                },
-                ApprovalOptionItem {
-                    option_id: "reject_once".to_string(),
-                    label: "Từ chối".to_string(),
-                    kind: "reject_once".to_string(),
-                },
-            ],
-            created_at: Utc::now(),
-        };
+        // Hard PolicyGate shell denylist check (never bypassed, even in Auto mode!).
+        if let Some(ref gov) = self.governance {
+            let verdict = gov.simulate_policy_check("shell", &full_cmd).await;
+            if verdict.verdict == "DENY" {
+                return Err(RagoError::PolicyDenied(verdict.explanation));
+            }
+        }
 
-        let action_key = format!("acp:{}:terminal/create:{}", self.agent_id, req.command);
-        let res = self
-            .approvals
-            .request_and_wait(item, &action_key, self.approval_timeout)
-            .await;
+        if self.permission_mode == PermissionMode::Auto {
+            if let Some(ref gov) = self.governance {
+                gov.append_audit(
+                    &format!("acp:{}", self.agent_id),
+                    "auto_exec_shell",
+                    &full_cmd,
+                    "Thành công",
+                    "Chế độ Tự động (Auto) chạy lệnh trong OS Sandbox & WorkspaceJail",
+                )
+                .await;
+            }
+        } else {
+            let item = PendingApprovalItem {
+                id: format!("apr_{}", Uuid::new_v4().simple()),
+                session_id: self.session_id.clone(),
+                agent_id: self.agent_id.clone(),
+                tool_call_id: format!("term_{}", Uuid::new_v4().simple()),
+                action_kind: ApprovalActionKind::ExecTerminal,
+                tool_name: "terminal/create".to_string(),
+                title: "Agent yêu cầu thực thi lệnh Shell".to_string(),
+                summary: format!("Chạy trong OS Sandbox tại workspace: {full_cmd}"),
+                policy_notice:
+                    "PolicyGate: Thực thi lệnh hệ thống qua OS Sandbox (env đã lọc sạch)"
+                        .to_string(),
+                risk_level: ApprovalRiskLevel::High,
+                command_preview: Some(full_cmd.clone()),
+                diff_preview: None,
+                options: vec![
+                    ApprovalOptionItem {
+                        option_id: "allow_once".to_string(),
+                        label: "Cho phép một lần".to_string(),
+                        kind: "allow_once".to_string(),
+                    },
+                    ApprovalOptionItem {
+                        option_id: "allow_always".to_string(),
+                        label: "Luôn cho phép trong phiên".to_string(),
+                        kind: "allow_always".to_string(),
+                    },
+                    ApprovalOptionItem {
+                        option_id: "reject_once".to_string(),
+                        label: "Từ chối".to_string(),
+                        kind: "reject_once".to_string(),
+                    },
+                ],
+                created_at: Utc::now(),
+            };
 
-        if res.decision == StudioApprovalDecision::Deny {
-            return Err(RagoError::PolicyDenied(format!(
-                "Người dùng đã từ chối chạy lệnh '{full_cmd}'"
-            )));
+            let action_key = format!("acp:{}:terminal/create:{}", self.agent_id, req.command);
+            let res = self
+                .approvals
+                .request_and_wait(item, &action_key, self.approval_timeout)
+                .await;
+
+            if res.decision == StudioApprovalDecision::Deny {
+                return Err(RagoError::PolicyDenied(format!(
+                    "Người dùng đã từ chối chạy lệnh '{full_cmd}'"
+                )));
+            }
         }
 
         let cwd = match &req.cwd {
@@ -412,6 +579,8 @@ pub struct AcpMemberAdapter {
     process_manager: AcpProcessManager,
     approvals: PendingApprovalHub,
     pii: SessionPiiRegistry,
+    overrides: AcpRunOverrides,
+    governance: Option<GovernanceStudioService>,
     capabilities: Vec<ToolCapability>,
 }
 
@@ -431,12 +600,24 @@ impl AcpMemberAdapter {
             process_manager,
             approvals,
             pii,
+            overrides: AcpRunOverrides::default(),
+            governance: None,
             capabilities: vec![
                 ToolCapability::ReadFs,
                 ToolCapability::WriteFs,
                 ToolCapability::ExecShell,
             ],
         }
+    }
+
+    pub fn with_overrides(mut self, overrides: AcpRunOverrides) -> Self {
+        self.overrides = overrides;
+        self
+    }
+
+    pub fn with_governance(mut self, governance: GovernanceStudioService) -> Self {
+        self.governance = Some(governance);
+        self
     }
 
     /// Hard Air-Gap invariant: Level 3+ (`Level3Confidential`, `Level4Secret`, `Level5TopSecret`)
@@ -505,6 +686,8 @@ impl Member for AcpMemberAdapter {
         let process_manager = self.process_manager.clone();
         let approvals = self.approvals.clone();
         let pii = self.pii.clone();
+        let overrides = self.overrides.clone();
+        let governance = self.governance.clone();
 
         let run_id = ctx.run_id.clone();
         let session_id = ctx.session_id.clone();
@@ -522,17 +705,27 @@ impl Member for AcpMemberAdapter {
                 .await;
 
             // 1. Mask raw PII BEFORE it ever leaves the local Rust PolicyGate boundary.
-            let (masked_prompt, _newly_masked) =
+            let (masked_core, _newly_masked) =
                 pii.mask_for_session(&session_id, &prompt_text).await;
+            let masked_prompt = match overrides.extra_instructions.as_deref() {
+                Some(extra) if !extra.trim().is_empty() => format!("{extra}\n\n{masked_core}"),
+                _ => masked_core,
+            };
 
-            // 2. Build Zero-Trust ACP Host + spawn isolated subprocess.
+            // 2. Build Zero-Trust ACP Host (with PermissionMode & PolicyGate) + spawn isolated subprocess.
             let host = match StudioAcpHost::new(
                 config.id.clone(),
                 session_id.clone(),
                 workspace_root.clone(),
                 approvals,
             ) {
-                Ok(h) => Arc::new(h),
+                Ok(mut h) => {
+                    h = h.with_permission_mode(overrides.permission_mode);
+                    if let Some(gov) = governance {
+                        h = h.with_governance(gov);
+                    }
+                    Arc::new(h)
+                }
                 Err(e) => {
                     let _ = tx.send(Err(e)).await;
                     return;
@@ -585,6 +778,26 @@ impl Member for AcpMemberAdapter {
                     return;
                 }
             };
+
+            // 3. Apply dynamic ACP Mode, Model & Thinking Level if selected (best-effort for peers that support them).
+            let mode_id = overrides.permission_mode.as_acp_mode_id();
+            if overrides.permission_mode != PermissionMode::Default {
+                let _ = client.session_set_mode(&acp_session_id, mode_id).await;
+            }
+            if let Some(ref model_id) = overrides.model_id
+                && !model_id.trim().is_empty()
+            {
+                let _ = client
+                    .session_set_config_option(&acp_session_id, "model", model_id.trim())
+                    .await;
+            }
+            if let Some(ref thought) = overrides.thought_level
+                && !thought.trim().is_empty()
+            {
+                let _ = client
+                    .session_set_config_option(&acp_session_id, "thought_level", thought.trim())
+                    .await;
+            }
 
             let mut sub_rx = client.subscribe_session(&acp_session_id).await;
             let tx_forward = tx.clone();

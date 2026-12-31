@@ -29,7 +29,7 @@ use tower_http::cors::CorsLayer;
 use tower_http::trace::TraceLayer;
 use uuid::Uuid;
 
-use crate::acp::AcpAgentConfig;
+use crate::acp::{AcpAgentConfig, PermissionMode};
 use crate::approvals::{ApprovalStreamEvent, StudioApprovalDecision};
 use crate::governance_service::{
     InfraConfigState, McpServerEntry, PolicyGateConfig, SlashTemplateItem,
@@ -98,6 +98,18 @@ pub fn build_router(state: StudioDaemonState) -> Router {
         .route("/v1/studio/acp-agents/scan", post(scan_acp_agents))
         .route("/v1/studio/acp-agents/{id}", delete(delete_acp_agent))
         .route("/v1/studio/acp-agents/{id}/test", post(test_acp_handshake))
+        .route(
+            "/v1/studio/acp-agents/{id}/options",
+            get(get_acp_runtime_options),
+        )
+        .route("/v1/studio/skills-plugins", get(list_skills_and_plugins))
+        .route("/v1/studio/skills/{id}/toggle", post(toggle_skill))
+        .route("/v1/studio/skills/{id}/content", get(read_skill_content))
+        .route("/v1/studio/plugins/{id}/toggle", post(toggle_plugin))
+        .route(
+            "/v1/studio/permissions/default",
+            put(update_default_permission_mode),
+        )
         .route("/v1/studio/approvals", get(list_approvals))
         .route("/v1/studio/approvals/stream", get(stream_approvals))
         .route("/v1/studio/approvals/{id}/decide", post(decide_approval))
@@ -130,8 +142,20 @@ pub fn build_router(state: StudioDaemonState) -> Router {
             get(list_workspaces).post(create_workspace),
         )
         .route(
+            "/v1/studio/workspaces/active/files",
+            get(list_active_workspace_files),
+        )
+        .route(
+            "/v1/studio/workspaces/active/file",
+            get(read_active_workspace_file),
+        )
+        .route(
             "/v1/studio/workspaces/{id}/activate",
             post(activate_workspace),
+        )
+        .route(
+            "/v1/studio/workspaces/{id}/root",
+            patch(update_workspace_root),
         )
         .route("/v1/studio/compare", post(run_multi_agent_compare))
         .route(
@@ -380,6 +404,139 @@ async fn test_acp_handshake(
         .test_handshake(&id, Duration::from_secs(10))
         .await;
     Ok(Json(result))
+}
+
+#[derive(Debug, Deserialize)]
+struct RefreshQuery {
+    #[serde(default)]
+    refresh: bool,
+}
+
+async fn get_acp_runtime_options(
+    State(state): State<StudioDaemonState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<RefreshQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    check_auth(&headers, &state.auth_token)?;
+    let root = state.active_workspace_root().await;
+    let opts = state
+        .acp_manager
+        .inspect_runtime_options(&id, &root, q.refresh, Duration::from_secs(12))
+        .await;
+    Ok(Json(opts))
+}
+
+async fn list_skills_and_plugins(
+    State(state): State<StudioDaemonState>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, ApiError> {
+    check_auth(&headers, &state.auth_token)?;
+    let root = state.active_workspace_root().await;
+    let skills = state.skills.list_skills(&root).await;
+    let plugins = state.skills.list_plugins().await;
+    let default_permission_mode = state.skills.default_permission_mode().await;
+    Ok(Json(json!({
+        "workspaceRoot": root.display().to_string(),
+        "defaultPermissionMode": default_permission_mode,
+        "skills": skills,
+        "plugins": plugins,
+    })))
+}
+
+async fn toggle_skill(
+    State(state): State<StudioDaemonState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    check_auth(&headers, &state.auth_token)?;
+    let enabled = state.skills.toggle_skill(&id).await;
+    state
+        .governance
+        .append_audit(
+            "operator",
+            "skill_toggle",
+            &id,
+            "Thành công",
+            &format!(
+                "{} skill '{}' cho các phiên Agent",
+                if enabled { "Bật" } else { "Tắt" },
+                id
+            ),
+        )
+        .await;
+    Ok(Json(json!({ "id": id, "enabled": enabled })))
+}
+
+async fn read_skill_content(
+    State(state): State<StudioDaemonState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    check_auth(&headers, &state.auth_token)?;
+    let root = state.active_workspace_root().await;
+    let Some(content) = state.skills.read_skill_content(&root, &id).await else {
+        return Err(ApiError::new(
+            StatusCode::NOT_FOUND,
+            "skill_not_found",
+            format!("Không tìm thấy SKILL.md cho '{id}'"),
+        ));
+    };
+    Ok(Json(json!({ "id": id, "content": content })))
+}
+
+async fn toggle_plugin(
+    State(state): State<StudioDaemonState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    check_auth(&headers, &state.auth_token)?;
+    let enabled = state.skills.toggle_plugin(&id).await.unwrap_or(true);
+    state
+        .governance
+        .append_audit(
+            "operator",
+            "plugin_toggle",
+            &id,
+            "Thành công",
+            &format!(
+                "Cập nhật trạng thái plugin '{}': {}",
+                id,
+                if enabled { "Bật" } else { "Tắt" }
+            ),
+        )
+        .await;
+    Ok(Json(json!({ "id": id, "enabled": enabled })))
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateDefaultPermissionRequest {
+    permission_mode: String,
+}
+
+async fn update_default_permission_mode(
+    State(state): State<StudioDaemonState>,
+    headers: HeaderMap,
+    Json(req): Json<UpdateDefaultPermissionRequest>,
+) -> Result<impl IntoResponse, ApiError> {
+    check_auth(&headers, &state.auth_token)?;
+    let mode = PermissionMode::from_str_lossy(&req.permission_mode);
+    let saved = state.skills.set_default_permission_mode(mode).await;
+    state
+        .governance
+        .append_audit(
+            "operator",
+            "permission_mode_update",
+            saved.as_acp_mode_id(),
+            "Thành công",
+            &format!(
+                "Đổi chế độ phân quyền mặc định sang '{}' (WorkspaceJail & PolicyGate luôn bật)",
+                saved.as_acp_mode_id()
+            ),
+        )
+        .await;
+    Ok(Json(json!({ "defaultPermissionMode": saved })))
 }
 
 async fn list_approvals(
@@ -1005,10 +1162,90 @@ struct CreateWorkspaceRequest {
     agency: String,
     #[serde(default = "default_classification")]
     classification: String,
+    #[serde(default)]
+    root_path: Option<String>,
+    #[serde(default)]
+    create_dir_if_missing: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateWorkspaceRootRequest {
+    root_path: String,
+    #[serde(default)]
+    create_dir_if_missing: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WorkspaceFileEntry {
+    name: String,
+    relative_path: String,
+    path: String,
+    is_dir: bool,
+    size_bytes: u64,
+    extension: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkspacePathQuery {
+    #[serde(default)]
+    path: Option<String>,
 }
 
 fn default_agency() -> String {
     "Cục Chuyển đổi số Quốc gia".to_string()
+}
+
+fn resolve_and_validate_dir(
+    raw: &str,
+    create_if_missing: bool,
+) -> Result<std::path::PathBuf, ApiError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "invalid_root_path",
+            "Đường dẫn thư mục không được để trống",
+        ));
+    }
+    let expanded = if let Some(rest) = trimmed.strip_prefix("~/") {
+        let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
+        std::path::PathBuf::from(home).join(rest)
+    } else if trimmed == "~" {
+        std::path::PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".to_string()))
+    } else {
+        std::path::PathBuf::from(trimmed)
+    };
+
+    if !expanded.exists() {
+        if create_if_missing {
+            std::fs::create_dir_all(&expanded).map_err(|e| {
+                ApiError::new(
+                    StatusCode::BAD_REQUEST,
+                    "create_dir_failed",
+                    format!("Không thể tạo thư mục '{}': {e}", expanded.display()),
+                )
+            })?;
+        } else {
+            return Err(ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "directory_not_found",
+                format!(
+                    "Thư mục '{}' không tồn tại trên máy. Vui lòng nhập đường dẫn hợp lệ.",
+                    expanded.display()
+                ),
+            ));
+        }
+    }
+    if !expanded.is_dir() {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "not_a_directory",
+            format!("Đường dẫn '{}' không phải là thư mục", expanded.display()),
+        ));
+    }
+    Ok(std::fs::canonicalize(&expanded).unwrap_or(expanded))
 }
 
 async fn create_workspace(
@@ -1024,16 +1261,47 @@ async fn create_workspace(
             "Tên Không gian làm việc không được để trống",
         ));
     }
-    let root = format!(
-        "{}/{}",
-        state.workspace_root.display(),
-        req.name.trim().to_lowercase().replace(' ', "-")
-    );
+    let root = match req.root_path.as_deref().map(str::trim) {
+        Some(p) if !p.is_empty() => resolve_and_validate_dir(p, req.create_dir_if_missing)?
+            .display()
+            .to_string(),
+        _ => state.workspace_root.display().to_string(),
+    };
     let created = state
         .governance
         .create_workspace(req.name, req.agency, req.classification, root)
         .await;
     Ok((StatusCode::CREATED, Json(created)))
+}
+
+async fn update_workspace_root(
+    State(state): State<StudioDaemonState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(req): Json<UpdateWorkspaceRootRequest>,
+) -> Result<impl IntoResponse, ApiError> {
+    check_auth(&headers, &state.auth_token)?;
+    let validated = resolve_and_validate_dir(&req.root_path, req.create_dir_if_missing)?;
+    let root_str = validated.display().to_string();
+    let Some(ws) = state
+        .governance
+        .update_workspace_root(&id, root_str.clone())
+        .await
+    else {
+        return Err(ApiError::new(
+            StatusCode::NOT_FOUND,
+            "workspace_not_found",
+            format!("Không tìm thấy không gian làm việc '{id}'"),
+        ));
+    };
+
+    let is_active = state.workspace.read().await.id == id;
+    if is_active {
+        state.workspace.write().await.root_path = root_str;
+        // Terminate any ACP subprocesses bound to the old folder so next prompt runs in the new cwd.
+        let _ = state.acp_manager.kill_all_active().await;
+    }
+    Ok(Json(ws))
 }
 
 async fn activate_workspace(
@@ -1049,6 +1317,7 @@ async fn activate_workspace(
             format!("Không tìm thấy không gian làm việc '{id}'"),
         ));
     };
+    let prev_root = state.workspace.read().await.root_path.clone();
     {
         let mut active = state.workspace.write().await;
         active.id = ws.id.clone();
@@ -1056,11 +1325,342 @@ async fn activate_workspace(
         active.root_path = ws.root_path.clone();
         active.classification = ws.classification.clone();
         active.classification_level = ws.classification_level;
+        if ws.air_gap_locked {
+            active.active_agent_id = "rago:on-prem".to_string();
+        }
     }
     if ws.air_gap_locked {
         *state.operating_mode.write().await = OperatingMode::AirGapped;
     }
+    if prev_root != ws.root_path {
+        let _ = state.acp_manager.kill_all_active().await;
+    }
     Ok(Json(ws))
+}
+
+async fn list_active_workspace_files(
+    State(state): State<StudioDaemonState>,
+    headers: HeaderMap,
+    Query(query): Query<WorkspacePathQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    check_auth(&headers, &state.auth_token)?;
+    let ws = state.workspace.read().await.clone();
+    let root_path = state.active_workspace_root().await;
+    let jail = rago::WorkspaceJail::new(&root_path)?;
+
+    let rel_dir = query
+        .path
+        .as_deref()
+        .map(str::trim)
+        .unwrap_or("")
+        .trim_start_matches('/');
+    let dir_path = if rel_dir.is_empty() || rel_dir == "." {
+        jail.root().to_path_buf()
+    } else {
+        jail.resolve_existing(rel_dir).map_err(|e| {
+            ApiError::new(
+                StatusCode::FORBIDDEN,
+                "workspace_jail_denied",
+                format!("WorkspaceJail từ chối đường dẫn '{rel_dir}': {e}"),
+            )
+        })?
+    };
+    if !dir_path.is_dir() {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "not_a_directory",
+            format!("Đường dẫn '{rel_dir}' không phải là thư mục"),
+        ));
+    }
+
+    let current_rel = dir_path
+        .strip_prefix(jail.root())
+        .ok()
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .unwrap_or_default();
+    let parent_rel = if current_rel.is_empty() {
+        None
+    } else {
+        Some(
+            std::path::Path::new(&current_rel)
+                .parent()
+                .map(|p| p.to_string_lossy().replace('\\', "/"))
+                .unwrap_or_default(),
+        )
+    };
+
+    let mut entries = Vec::new();
+    if let Ok(mut rd) = tokio::fs::read_dir(&dir_path).await {
+        const IGNORED: &[&str] = &[".git", "target", "build", "node_modules", ".dart_tool"];
+        while let Ok(Some(entry)) = rd.next_entry().await {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if IGNORED.contains(&name.as_str()) {
+                continue;
+            }
+            let full = entry.path();
+            let meta = entry.metadata().await.ok();
+            let is_dir = meta.as_ref().map(|m| m.is_dir()).unwrap_or(false);
+            let size_bytes = meta
+                .as_ref()
+                .map(|m| if is_dir { 0 } else { m.len() })
+                .unwrap_or(0);
+            let extension = if is_dir {
+                String::new()
+            } else {
+                full.extension()
+                    .and_then(|e| e.to_str())
+                    .map(|e| e.to_lowercase())
+                    .unwrap_or_default()
+            };
+            let relative_path = if current_rel.is_empty() {
+                name.clone()
+            } else {
+                format!("{current_rel}/{name}")
+            };
+            entries.push(WorkspaceFileEntry {
+                name,
+                relative_path,
+                path: full.display().to_string(),
+                is_dir,
+                size_bytes,
+                extension,
+            });
+            if entries.len() >= 200 {
+                break;
+            }
+        }
+    }
+    entries.sort_by(|a, b| {
+        b.is_dir
+            .cmp(&a.is_dir)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
+
+    Ok(Json(json!({
+        "workspaceId": ws.id,
+        "workspaceName": ws.name,
+        "rootPath": jail.root().display().to_string(),
+        "currentPath": current_rel,
+        "parentPath": parent_rel,
+        "exists": dir_path.is_dir(),
+        "entries": entries,
+    })))
+}
+
+async fn read_active_workspace_file(
+    State(state): State<StudioDaemonState>,
+    headers: HeaderMap,
+    Query(query): Query<WorkspacePathQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    check_auth(&headers, &state.auth_token)?;
+    let rel = query
+        .path
+        .as_deref()
+        .map(str::trim)
+        .unwrap_or("")
+        .trim_start_matches('/');
+    if rel.is_empty() {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "missing_path",
+            "Thiếu tham số đường dẫn tệp (?path=...)",
+        ));
+    }
+
+    // 1. PolicyGate Glob Blocklist check (e.g. .env, *.pem, secrets)
+    let policy_check = state.governance.simulate_policy_check("read", rel).await;
+    if policy_check.verdict == "DENY" {
+        return Err(ApiError::new(
+            StatusCode::FORBIDDEN,
+            "policy_denied",
+            format!(
+                "PolicyGate chặn đọc tệp '{}': {}",
+                rel, policy_check.explanation
+            ),
+        ));
+    }
+
+    // 2. Strict WorkspaceJail containment check (blocks ../ and symlink escapes)
+    let root_path = state.active_workspace_root().await;
+    let jail = rago::WorkspaceJail::new(&root_path)?;
+    let resolved = jail.resolve_existing(rel).map_err(|e| {
+        ApiError::new(
+            StatusCode::FORBIDDEN,
+            "workspace_jail_denied",
+            format!("WorkspaceJail chặn truy cập đường dẫn ngoài thư mục dự án '{rel}': {e}"),
+        )
+    })?;
+    if !resolved.is_file() {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "not_a_file",
+            format!("Đường dẫn '{rel}' không phải là tệp"),
+        ));
+    }
+
+    let meta = tokio::fs::metadata(&resolved).await.map_err(|e| {
+        ApiError::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "io_error",
+            format!("Không đọc được metadata tệp: {e}"),
+        )
+    })?;
+    let size_bytes = meta.len();
+    let name = resolved
+        .file_name()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| rel.to_string());
+    let ext = resolved
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_lowercase())
+        .unwrap_or_default();
+
+    let relative_path = resolved
+        .strip_prefix(jail.root())
+        .ok()
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .unwrap_or_else(|| rel.to_string());
+
+    let kind = match ext.as_str() {
+        "md" | "markdown" | "mdx" => "markdown",
+        "png" | "jpg" | "jpeg" | "webp" | "gif" => "image",
+        "pdf" => "pdf",
+        "rs" | "dart" | "ts" | "tsx" | "js" | "jsx" | "py" | "go" | "java" | "kt" | "swift"
+        | "c" | "cpp" | "h" | "hpp" | "toml" | "yaml" | "yml" | "json" | "xml" | "html" | "css"
+        | "scss" | "sh" | "zsh" | "bash" | "sql" | "dockerfile" => "code",
+        "txt" | "csv" | "log" | "ini" | "conf" | "gitignore" | "lock" | "" => "text",
+        _ => "binary",
+    };
+
+    const MAX_TEXT_BYTES: usize = 512 * 1024;
+    const MAX_IMAGE_BYTES: usize = 2 * 1024 * 1024;
+
+    if kind == "image" {
+        let bytes = tokio::fs::read(&resolved).await.map_err(|e| {
+            ApiError::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "read_error",
+                format!("Không đọc được tệp ảnh: {e}"),
+            )
+        })?;
+        if bytes.len() <= MAX_IMAGE_BYTES {
+            let b64 = encode_base64(&bytes);
+            return Ok(Json(json!({
+                "name": name,
+                "relativePath": relative_path,
+                "extension": ext,
+                "kind": "image",
+                "sizeBytes": size_bytes,
+                "truncated": false,
+                "imageBase64": b64,
+                "content": "",
+                "maskedContent": "",
+            })));
+        }
+        return Ok(Json(json!({
+            "name": name,
+            "relativePath": relative_path,
+            "extension": ext,
+            "kind": "binary",
+            "sizeBytes": size_bytes,
+            "truncated": true,
+            "content": "",
+            "maskedContent": "",
+        })));
+    }
+
+    if kind == "pdf" || kind == "binary" {
+        return Ok(Json(json!({
+            "name": name,
+            "relativePath": relative_path,
+            "extension": ext,
+            "kind": kind,
+            "sizeBytes": size_bytes,
+            "truncated": false,
+            "content": "",
+            "maskedContent": "",
+        })));
+    }
+
+    let raw_bytes = tokio::fs::read(&resolved).await.map_err(|e| {
+        ApiError::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "read_error",
+            format!("Không đọc được nội dung tệp: {e}"),
+        )
+    })?;
+    let truncated = raw_bytes.len() > MAX_TEXT_BYTES;
+    let slice = if truncated {
+        &raw_bytes[..MAX_TEXT_BYTES]
+    } else {
+        &raw_bytes[..]
+    };
+
+    // Detect binary bytes (NUL byte in prefix)
+    let check_len = slice.len().min(4096);
+    if slice[..check_len].contains(&0) {
+        return Ok(Json(json!({
+            "name": name,
+            "relativePath": relative_path,
+            "extension": ext,
+            "kind": "binary",
+            "sizeBytes": size_bytes,
+            "truncated": truncated,
+            "content": "",
+            "maskedContent": "",
+        })));
+    }
+
+    let content = String::from_utf8_lossy(slice).to_string();
+    let (masked_content, pii_count) = state
+        .pii_registry
+        .mask_for_session("file_viewer_preview", &content)
+        .await;
+
+    Ok(Json(json!({
+        "name": name,
+        "relativePath": relative_path,
+        "extension": ext,
+        "kind": kind,
+        "sizeBytes": size_bytes,
+        "truncated": truncated,
+        "piiCount": pii_count,
+        "content": content,
+        "maskedContent": masked_content,
+    })))
+}
+
+fn encode_base64(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
+    for chunk in input.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = if chunk.len() > 1 {
+            u32::from(chunk[1])
+        } else {
+            0
+        };
+        let b2 = if chunk.len() > 2 {
+            u32::from(chunk[2])
+        } else {
+            0
+        };
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((triple >> 18) & 0x3F) as usize] as char);
+        out.push(TABLE[((triple >> 12) & 0x3F) as usize] as char);
+        if chunk.len() > 1 {
+            out.push(TABLE[((triple >> 6) & 0x3F) as usize] as char);
+        } else {
+            out.push('=');
+        }
+        if chunk.len() > 2 {
+            out.push(TABLE[(triple & 0x3F) as usize] as char);
+        } else {
+            out.push('=');
+        }
+    }
+    out
 }
 
 #[derive(Debug, Deserialize)]

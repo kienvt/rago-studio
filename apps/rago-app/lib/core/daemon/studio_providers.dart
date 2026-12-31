@@ -12,7 +12,9 @@ class ChatEntry {
     this.agentLabel,
     this.thinkingSteps = const [],
     this.toolName,
+    this.toolOutput,
     this.toolDurationMs,
+    this.toolCompleted = true,
     this.isStreaming = false,
   });
 
@@ -22,14 +24,18 @@ class ChatEntry {
   final String? agentLabel;
   final List<String> thinkingSteps;
   final String? toolName;
+  final String? toolOutput;
   final int? toolDurationMs;
+  final bool toolCompleted;
   final bool isStreaming;
 
   ChatEntry copyWith({
     String? text,
     List<String>? thinkingSteps,
     String? toolName,
+    String? toolOutput,
     int? toolDurationMs,
+    bool? toolCompleted,
     bool? isStreaming,
   }) {
     return ChatEntry(
@@ -39,7 +45,9 @@ class ChatEntry {
       agentLabel: agentLabel,
       thinkingSteps: thinkingSteps ?? this.thinkingSteps,
       toolName: toolName ?? this.toolName,
+      toolOutput: toolOutput ?? this.toolOutput,
       toolDurationMs: toolDurationMs ?? this.toolDurationMs,
+      toolCompleted: toolCompleted ?? this.toolCompleted,
       isStreaming: isStreaming ?? this.isStreaming,
     );
   }
@@ -53,11 +61,29 @@ class StudioState {
     this.lowPowerMode = false,
     this.operatingMode = 'hybrid',
     this.workspaceName = 'Dự án Cổng Dịch vụ Công 2026',
+    this.workspaceRootPath = '',
+    this.workspaceFiles = const [],
+    this.currentBrowsePath = '',
+    this.parentBrowsePath,
+    this.selectedFileDoc,
+    this.selectedFileError,
+    this.isLoadingFile = false,
     this.activeSessionTitle = 'Rà soát hồ sơ Luật AI 134',
+    this.sessionTitles = const [
+      'Rà soát hồ sơ Luật AI 134',
+      'Soạn công văn gửi Bộ KH&CN',
+      'Kiểm tra diff PolicyGate',
+    ],
     this.composerDraft = '',
     this.classification = 'NỘI BỘ',
     this.activeAgentId = 'acp:agy',
     this.activeMode = 'plan',
+    this.permissionMode = 'default',
+    this.selectedModelId = '',
+    this.selectedThoughtLevel = 'high',
+    this.agentOptions,
+    this.skills = const [],
+    this.plugins = const [],
     this.piiMaskedCount = 3,
     this.acpAgents = const [],
     this.pendingApprovals = const [],
@@ -75,11 +101,25 @@ class StudioState {
   final bool lowPowerMode;
   final String operatingMode;
   final String workspaceName;
+  final String workspaceRootPath;
+  final List<WorkspaceFileEntry> workspaceFiles;
+  final String currentBrowsePath;
+  final String? parentBrowsePath;
+  final WorkspaceFileDocument? selectedFileDoc;
+  final String? selectedFileError;
+  final bool isLoadingFile;
   final String activeSessionTitle;
+  final List<String> sessionTitles;
   final String composerDraft;
   final String classification;
   final String activeAgentId;
   final String activeMode;
+  final String permissionMode; // 'default' | 'plan' | 'accept_edits' | 'auto'
+  final String selectedModelId;
+  final String selectedThoughtLevel;
+  final AcpRuntimeOptionsModel? agentOptions;
+  final List<SkillEntryModel> skills;
+  final List<PluginEntryModel> plugins;
   final int piiMaskedCount;
   final List<AcpAgentModel> acpAgents;
   final List<PendingApprovalModel> pendingApprovals;
@@ -97,11 +137,28 @@ class StudioState {
     bool? lowPowerMode,
     String? operatingMode,
     String? workspaceName,
+    String? workspaceRootPath,
+    List<WorkspaceFileEntry>? workspaceFiles,
+    String? currentBrowsePath,
+    String? parentBrowsePath,
+    bool clearParentBrowsePath = false,
+    WorkspaceFileDocument? selectedFileDoc,
+    bool clearSelectedFileDoc = false,
+    String? selectedFileError,
+    bool clearSelectedFileError = false,
+    bool? isLoadingFile,
     String? activeSessionTitle,
+    List<String>? sessionTitles,
     String? composerDraft,
     String? classification,
     String? activeAgentId,
     String? activeMode,
+    String? permissionMode,
+    String? selectedModelId,
+    String? selectedThoughtLevel,
+    AcpRuntimeOptionsModel? agentOptions,
+    List<SkillEntryModel>? skills,
+    List<PluginEntryModel>? plugins,
     int? piiMaskedCount,
     List<AcpAgentModel>? acpAgents,
     List<PendingApprovalModel>? pendingApprovals,
@@ -119,11 +176,31 @@ class StudioState {
       lowPowerMode: lowPowerMode ?? this.lowPowerMode,
       operatingMode: operatingMode ?? this.operatingMode,
       workspaceName: workspaceName ?? this.workspaceName,
+      workspaceRootPath: workspaceRootPath ?? this.workspaceRootPath,
+      workspaceFiles: workspaceFiles ?? this.workspaceFiles,
+      currentBrowsePath: currentBrowsePath ?? this.currentBrowsePath,
+      parentBrowsePath: clearParentBrowsePath
+          ? null
+          : (parentBrowsePath ?? this.parentBrowsePath),
+      selectedFileDoc: clearSelectedFileDoc
+          ? null
+          : (selectedFileDoc ?? this.selectedFileDoc),
+      selectedFileError: clearSelectedFileError
+          ? null
+          : (selectedFileError ?? this.selectedFileError),
+      isLoadingFile: isLoadingFile ?? this.isLoadingFile,
       activeSessionTitle: activeSessionTitle ?? this.activeSessionTitle,
+      sessionTitles: sessionTitles ?? this.sessionTitles,
       composerDraft: composerDraft ?? this.composerDraft,
       classification: classification ?? this.classification,
       activeAgentId: activeAgentId ?? this.activeAgentId,
       activeMode: activeMode ?? this.activeMode,
+      permissionMode: permissionMode ?? this.permissionMode,
+      selectedModelId: selectedModelId ?? this.selectedModelId,
+      selectedThoughtLevel: selectedThoughtLevel ?? this.selectedThoughtLevel,
+      agentOptions: agentOptions ?? this.agentOptions,
+      skills: skills ?? this.skills,
+      plugins: plugins ?? this.plugins,
       piiMaskedCount: piiMaskedCount ?? this.piiMaskedCount,
       acpAgents: acpAgents ?? this.acpAgents,
       pendingApprovals: pendingApprovals ?? this.pendingApprovals,
@@ -177,7 +254,8 @@ class StudioController extends StateNotifier<StudioState> {
             );
           }
         } else if (type == 'resolved') {
-          final id = evt['id'] as String?;
+          final id =
+              (evt['approval_id'] ?? evt['approvalId'] ?? evt['id']) as String?;
           if (id != null) {
             state = state.copyWith(
               pendingApprovals:
@@ -199,6 +277,52 @@ class StudioController extends StateNotifier<StudioState> {
 
   static StudioState _seedInitialState() {
     return const StudioState(
+      plugins: [
+        PluginEntryModel(
+          id: 'vn-pii-detector',
+          name: 'VN PII Detector (MaskVault 2 chiều)',
+          category: 'Bảo mật & DLP',
+          version: '0.4.0',
+          description:
+              'Ẩn danh CCCD 12 số (63 mã tỉnh), MST mod-11, thẻ BHYT & SĐT VN trước khi gửi ra cloud.',
+          enabled: true,
+          locked: false,
+          status: 'Đang hoạt động',
+        ),
+        PluginEntryModel(
+          id: 'workspace-jail',
+          name: 'WorkspaceJail (Cô lập thư mục & chống symlink escape)',
+          category: 'Hàng rào lõi',
+          version: '0.4.0',
+          description:
+              'Khóa cứng thao tác đọc/ghi tệp & lệnh trong thư mục gốc Workspace (không thể tắt).',
+          enabled: true,
+          locked: true,
+          status: 'Bắt buộc bật',
+        ),
+        PluginEntryModel(
+          id: 'policygate-ast',
+          name: 'PolicyGate AST & Glob Denylist',
+          category: 'Hàng rào lõi',
+          version: '0.4.0',
+          description:
+              'Chặn tuyệt đối .env, *.pem, ~/.ssh/**, rm -rf / ngay cả ở chế độ Auto.',
+          enabled: true,
+          locked: true,
+          status: 'Bắt buộc bật',
+        ),
+        PluginEntryModel(
+          id: 'kb-mcp-server',
+          name: 'kb-mcp (Kho Tri thức Cục bộ SQLite FTS5 + Vec)',
+          category: 'Công cụ MCP',
+          version: '0.4.0',
+          description:
+              'Bơm công cụ search_knowledge & read_document_chunk vào mọi ACP agent.',
+          enabled: true,
+          locked: false,
+          status: 'Đang hoạt động',
+        ),
+      ],
       acpAgents: [
         AcpAgentModel(
           id: 'agy',
@@ -313,14 +437,185 @@ class StudioController extends StateNotifier<StudioState> {
       state = state.copyWith(daemonConnected: false);
       return;
     }
+    final bootstrap = await _api.getJson('/v1/studio/bootstrap');
+    final wsMap = bootstrap?['workspace'] as Map<String, dynamic>?;
     final agents = await _api.listAcpAgents();
     final approvals = await _api.listApprovals();
+    final filesRes = await _api.listActiveWorkspaceFiles();
+    final sessionsJson = await _api.getJson('/v1/studio/sessions');
+    final liveSessions = (sessionsJson?['sessions'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map((m) => m['title'] as String? ?? '')
+        .where((t) => t.isNotEmpty)
+        .toList();
+
+    // Clear offline demo sample messages once connected to live rago-daemon.
+    final isOnlyDemoSeed = state.messages.isNotEmpty &&
+        state.messages.every((m) => m.id == 'u1' || m.id == 'a1');
+
     state = state.copyWith(
       daemonConnected: true,
+      workspaceName: wsMap?['name'] as String? ?? state.workspaceName,
+      workspaceRootPath:
+          filesRes?.rootPath ??
+          (wsMap?['rootPath'] as String? ?? state.workspaceRootPath),
+      workspaceFiles: filesRes?.entries ?? state.workspaceFiles,
+      currentBrowsePath: filesRes?.currentPath ?? '',
+      parentBrowsePath: filesRes?.parentPath,
+      clearParentBrowsePath: filesRes?.parentPath == null,
+      classification:
+          wsMap?['classification'] as String? ?? state.classification,
+      piiMaskedCount:
+          (bootstrap?['piiMaskedCount'] as num?)?.toInt() ?? 0,
+      sessionTitles:
+          liveSessions.isNotEmpty ? liveSessions : state.sessionTitles,
+      activeSessionTitle: isOnlyDemoSeed && liveSessions.isNotEmpty
+          ? liveSessions.first
+          : state.activeSessionTitle,
+      messages: isOnlyDemoSeed ? const [] : state.messages,
       acpAgents: agents.isNotEmpty ? agents : state.acpAgents,
-      pendingApprovals: approvals.isNotEmpty ? approvals : state.pendingApprovals,
+      pendingApprovals: approvals,
     );
     _subscribeApprovalsStream();
+    unawaited(refreshSkillsAndPlugins());
+    unawaited(refreshActiveAgentOptions());
+  }
+
+  Future<void> refreshSkillsAndPlugins() async {
+    final data = await _api.getSkillsAndPlugins();
+    if (data == null) return;
+    final rawSkills = data['skills'] as List<dynamic>? ?? const [];
+    final rawPlugins = data['plugins'] as List<dynamic>? ?? const [];
+    final defPerm = data['defaultPermissionMode'] as String?;
+    state = state.copyWith(
+      permissionMode: defPerm ?? state.permissionMode,
+      skills: rawSkills
+          .whereType<Map<String, dynamic>>()
+          .map(SkillEntryModel.fromJson)
+          .toList(),
+      plugins: rawPlugins
+          .whereType<Map<String, dynamic>>()
+          .map(PluginEntryModel.fromJson)
+          .toList(),
+    );
+  }
+
+  Future<void> refreshActiveAgentOptions({bool forceRefresh = false}) async {
+    if (!state.daemonConnected) return;
+    final agentId = state.activeAgentId;
+    if (!agentId.startsWith('acp:')) return;
+    final acpId = agentId.substring(4);
+    final opts = await _api.getAcpRuntimeOptions(
+      acpId,
+      refresh: forceRefresh,
+    );
+    if (opts != null && opts.ok) {
+      state = state.copyWith(
+        agentOptions: opts,
+        selectedModelId: state.selectedModelId.isEmpty
+            ? opts.currentModel
+            : state.selectedModelId,
+        selectedThoughtLevel: state.selectedThoughtLevel.isEmpty
+            ? opts.currentThoughtLevel
+            : state.selectedThoughtLevel,
+      );
+    }
+  }
+
+  Future<void> toggleSkill(String skillId) async {
+    final live = await _api.toggleSkill(skillId);
+    state = state.copyWith(
+      skills: [
+        for (final s in state.skills)
+          if (s.id == skillId) s.copyWith(enabled: live ?? !s.enabled) else s,
+      ],
+    );
+  }
+
+  Future<String?> readSkillMarkdown(String skillId) =>
+      _api.readSkillContent(skillId);
+
+  Future<void> togglePlugin(String pluginId) async {
+    final live = await _api.togglePlugin(pluginId);
+    state = state.copyWith(
+      plugins: [
+        for (final p in state.plugins)
+          if (p.id == pluginId && !p.locked)
+            p.copyWith(enabled: live ?? !p.enabled)
+          else
+            p,
+      ],
+    );
+  }
+
+  void setPermissionMode(String mode, {bool persistDefault = false}) {
+    state = state.copyWith(
+      permissionMode: mode,
+      activeMode: mode == 'plan'
+          ? 'plan'
+          : (mode == 'default' ? 'ask' : 'code'),
+    );
+    if (persistDefault && state.daemonConnected) {
+      unawaited(_api.setDefaultPermissionMode(mode));
+    }
+  }
+
+  void setSelectedModel(String modelId) =>
+      state = state.copyWith(selectedModelId: modelId);
+
+  void setSelectedThoughtLevel(String level) =>
+      state = state.copyWith(selectedThoughtLevel: level);
+
+  Future<void> refreshWorkspaceFiles({String? path}) async {
+    final target = path ?? state.currentBrowsePath;
+    final filesRes = await _api.listActiveWorkspaceFiles(path: target);
+    if (filesRes != null) {
+      state = state.copyWith(
+        workspaceRootPath: filesRes.rootPath,
+        workspaceFiles: filesRes.entries,
+        currentBrowsePath: filesRes.currentPath,
+        parentBrowsePath: filesRes.parentPath,
+        clearParentBrowsePath: filesRes.parentPath == null,
+      );
+    }
+  }
+
+  Future<void> openWorkspaceFile(String relativePath) async {
+    state = state.copyWith(
+      isLoadingFile: true,
+      clearSelectedFileError: true,
+    );
+    if (!state.daemonConnected) {
+      state = state.copyWith(
+        isLoadingFile: false,
+        selectedFileDoc: WorkspaceFileDocument(
+          name: relativePath.split('/').last,
+          relativePath: relativePath,
+          extension: relativePath.contains('.')
+              ? relativePath.split('.').last.toLowerCase()
+              : 'md',
+          kind: 'markdown',
+          sizeBytes: 640,
+          truncated: false,
+          piiCount: 0,
+          content:
+              '# $relativePath (Xem thử ngoại tuyến)\n\n'
+              '> [!NOTE]\n'
+              '> Hãy khởi chạy `cargo run -p rago-daemon -- --no-auth --bind 127.0.0.1:8787` để đọc nội dung tệp thật từ đĩa cục bộ qua `WorkspaceJail`.\n',
+          maskedContent:
+              '# $relativePath (Xem thử ngoại tuyến)\n\nChưa kết nối rago-daemon.',
+        ),
+      );
+      return;
+    }
+    final (doc, err) = await _api.readActiveWorkspaceFile(relativePath);
+    state = state.copyWith(
+      isLoadingFile: false,
+      selectedFileDoc: doc,
+      clearSelectedFileDoc: doc == null,
+      selectedFileError: err,
+      clearSelectedFileError: err == null,
+    );
   }
 
   void toggleDarkMode() => state = state.copyWith(darkMode: !state.darkMode);
@@ -328,17 +623,43 @@ class StudioController extends StateNotifier<StudioState> {
       state = state.copyWith(lowPowerMode: !state.lowPowerMode);
   void setOperatingMode(String mode) =>
       state = state.copyWith(operatingMode: mode);
-  void setActiveAgent(String id) => state = state.copyWith(activeAgentId: id);
-  void setActiveMode(String mode) => state = state.copyWith(activeMode: mode);
-  void setWorkspace({required String name, required String classification}) {
+  void setActiveAgent(String id) {
+    state = state.copyWith(activeAgentId: id, selectedModelId: '');
+    if (state.daemonConnected) {
+      unawaited(refreshActiveAgentOptions());
+    }
+  }
+
+  void setActiveMode(String mode) {
+    final mappedPerm = switch (mode) {
+      'plan' => 'plan',
+      'ask' => 'default',
+      _ => state.permissionMode == 'plan' ? 'default' : state.permissionMode,
+    };
+    state = state.copyWith(activeMode: mode, permissionMode: mappedPerm);
+  }
+  void setWorkspace({
+    required String name,
+    required String classification,
+    String? rootPath,
+  }) {
     final nextAgent = classification.toUpperCase().contains('MẬT')
         ? 'rago:on-prem'
         : state.activeAgentId;
     state = state.copyWith(
       workspaceName: name,
+      workspaceRootPath: rootPath ?? state.workspaceRootPath,
+      currentBrowsePath: '',
+      clearParentBrowsePath: true,
+      clearSelectedFileDoc: true,
+      clearSelectedFileError: true,
       classification: classification,
       activeAgentId: nextAgent,
     );
+    if (state.daemonConnected) {
+      unawaited(refreshWorkspaceFiles(path: ''));
+      unawaited(refreshSkillsAndPlugins());
+    }
   }
 
   void selectSession(String title) =>
@@ -441,8 +762,21 @@ class StudioController extends StateNotifier<StudioState> {
     }
 
     final buffer = StringBuffer();
-    final thinking = <String>[];
+    final thinkingBuffer = StringBuffer();
     String? toolName;
+    final toolStartTimes = <String, DateTime>{};
+
+    // Fallback poll while waiting on a live agent run so HITL requests always
+    // surface immediately even if browser SSE reconnects.
+    final approvalPoller = Timer.periodic(
+      const Duration(milliseconds: 1500),
+      (_) async {
+        final live = await _api.listApprovals();
+        if (mounted) {
+          state = state.copyWith(pendingApprovals: live);
+        }
+      },
+    );
 
     try {
       final stream = _api.runAgUiStream(
@@ -451,39 +785,85 @@ class StudioController extends StateNotifier<StudioState> {
         agentId: state.activeAgentId,
         classification: state.classification,
         prompt: trimmed,
+        permissionMode: state.permissionMode,
+        modelId: state.selectedModelId,
+        thoughtLevel: state.selectedThoughtLevel,
       );
       await for (final evt in stream) {
         if (evt is AgUiThinkingDelta) {
-          thinking.add(evt.delta.trim());
-          _updateMessage(
-            assistantId,
-            (m) => m.copyWith(thinkingSteps: List.of(thinking)),
-          );
+          thinkingBuffer.write(evt.delta);
+          final lines = thinkingBuffer
+              .toString()
+              .split('\n')
+              .map((l) => l.trim())
+              .where((l) => l.isNotEmpty)
+              .toList();
+          if (lines.isNotEmpty) {
+            _updateMessage(
+              assistantId,
+              (m) => m.copyWith(thinkingSteps: lines),
+            );
+          }
         } else if (evt is AgUiToolCallStart) {
           toolName = evt.toolCallName;
-          _updateMessage(assistantId, (m) => m.copyWith(toolName: toolName));
+          toolStartTimes[evt.toolCallId] = DateTime.now();
+          _updateMessage(
+            assistantId,
+            (m) => m.copyWith(toolName: toolName, toolCompleted: false),
+          );
+        } else if (evt is AgUiToolCallResult) {
+          final started = toolStartTimes[evt.toolCallId];
+          final durMs = started == null
+              ? null
+              : DateTime.now().difference(started).inMilliseconds;
+          _updateMessage(
+            assistantId,
+            (m) => m.copyWith(
+              toolOutput: evt.content,
+              toolDurationMs: durMs,
+              toolCompleted: true,
+            ),
+          );
         } else if (evt is AgUiTextDelta) {
           buffer.write(evt.delta);
           _updateMessage(
             assistantId,
-            (m) => m.copyWith(text: buffer.toString()),
+            (m) => m.copyWith(text: buffer.toString(), toolCompleted: true),
           );
         } else if (evt is AgUiRunError) {
-          buffer.write('\n[PolicyGate / Lỗi] ${evt.message}');
+          buffer.write('\n\n> [!CAUTION]\n> **PolicyGate / Lỗi:** ${evt.message}');
           _updateMessage(
             assistantId,
-            (m) => m.copyWith(text: buffer.toString(), isStreaming: false),
+            (m) => m.copyWith(
+              text: buffer.toString(),
+              isStreaming: false,
+              toolCompleted: true,
+            ),
           );
         } else if (evt is AgUiRunFinished) {
-          _updateMessage(assistantId, (m) => m.copyWith(isStreaming: false));
+          _updateMessage(
+            assistantId,
+            (m) => m.copyWith(isStreaming: false, toolCompleted: true),
+          );
         }
       }
     } catch (e) {
       _updateMessage(
         assistantId,
-        (m) => m.copyWith(text: 'Lỗi kết nối daemon: $e', isStreaming: false),
+        (m) => m.copyWith(
+          text: buffer.isEmpty
+              ? '> [!CAUTION]\n> **Lỗi kết nối daemon:** $e'
+              : '${buffer.toString()}\n\n> [!WARNING]\n> Luồng bị gián đoạn: $e',
+          isStreaming: false,
+          toolCompleted: true,
+        ),
       );
     } finally {
+      approvalPoller.cancel();
+      _updateMessage(
+        assistantId,
+        (m) => m.copyWith(isStreaming: false, toolCompleted: true),
+      );
       state = state.copyWith(isSending: false);
     }
   }

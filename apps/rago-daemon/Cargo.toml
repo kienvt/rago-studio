@@ -1,0 +1,39 @@
+[package]
+name = "rago-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "RAGO Studio Local & Remote Rust Daemon — AG-UI 1.0 Control Plane, ACP Multi-Agent Bridge, HITL Approval Hub & Zero-Trust PII/Knowledge Engine"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "rago-daemon"
+path = "src/main.rs"
+
+[dependencies]
+rago = { workspace = true, default-features = false, features = ["standard", "provider-openai-compat", "agui", "acp", "gov-vn-data-sec"] }
+
+async-trait.workspace = true
+axum.workspace = true
+blake3.workspace = true
+chrono.workspace = true
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+tokio-util.workspace = true
+toml.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+reqwest.workspace = true
+tempfile.workspace = true

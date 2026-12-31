@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GovAgent Studio — Thư viện Lệnh nhanh &amp; Mẫu công vụ</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#a73400",
+            "surface-container-highest": "#e1e2e4",
+            "tertiary-fixed-dim": "#ffb59c",
+            "outline-variant": "#c4c5d7",
+            "surface-variant": "#e1e2e4",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "surface-container-lowest": "#ffffff",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#eaddff",
+            "inverse-surface": "#2e3132",
+            "tertiary": "#7f2500",
+            "outline": "#747686",
+            "surface-container": "#edeef0",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#832700",
+            "inverse-on-surface": "#f0f1f3",
+            "on-primary-fixed-variant": "#0039b5",
+            "secondary": "#712ae2",
+            "on-tertiary-fixed": "#390c00",
+            "on-primary-container": "#cad3ff",
+            "surface-container-low": "#f2f4f6",
+            "on-secondary-container": "#fffbff",
+            "primary-fixed": "#dce1ff",
+            "surface-container-high": "#e7e8ea",
+            "on-surface": "#191c1e",
+            "on-background": "#191c1e",
+            "on-secondary-fixed": "#25005a",
+            "on-error-container": "#93000a",
+            "surface-tint": "#2151da",
+            "on-secondary": "#ffffff",
+            "background": "#f8f9fb",
+            "surface-dim": "#d9dadc",
+            "primary-container": "#1d4ed8",
+            "surface": "#f8f9fb",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#b7c4ff",
+            "secondary-container": "#8a4cfc",
+            "primary": "#0037b0",
+            "on-surface-variant": "#434655",
+            "secondary-fixed-dim": "#d2bbff",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#ffc9b7",
+            "on-primary-fixed": "#001551",
+            "inverse-primary": "#b7c4ff",
+            "surface-bright": "#f8f9fb",
+            "tertiary-fixed": "#ffdbcf"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "title-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "mono-xs": ["JetBrains Mono"],
+            "mono-sm": ["JetBrains Mono"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "mono-md": ["JetBrains Mono"],
+            "title-md": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "mono-xs": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "mono-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "title-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-hidden h-screen flex flex-col">
+<!-- 1. Thanh lệnh trên cùng (cao 44px) -->
+<header class="bg-surface-container-lowest border-b border-outline-variant h-11 px-4 flex items-center justify-between shrink-0">
+<!-- Trái -->
+<div class="flex items-center gap-3 min-w-0">
+<div class="flex items-center gap-2">
+<svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><defs><lineargradient id="govShieldGrad" x1="0%" x2="100%" y1="0%" y2="100%"><stop offset="0%" stop-color="#0060AF"></stop><stop offset="55%" stop-color="#E31837"></stop><stop offset="100%" stop-color="#F5B700"></stop></lineargradient></defs><path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="url(#govShieldGrad)"></path><path d="M12 7.2L13.35 10.1L16.5 10.5L14.2 12.7L14.78 15.8L12 14.3L9.22 15.8L9.8 12.7L7.5 10.5L10.65 10.1L12 7.2Z" fill="#FFFFFF"></path></svg>
+<span class="font-title-md text-title-md text-on-surface tracking-tight">GovAgent Studio</span>
+</div>
+<span class="text-outline-variant">|</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Dự án Cổng Dịch vụ Công 2026</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-mono-xs text-mono-xs text-on-surface-variant">NỘI BỘ</span>
+</div>
+<!-- Giữa: Ô tìm kiếm nhanh -->
+<div class="flex-1 max-w-md mx-4">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined text-outline absolute left-2.5 pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-7 pl-8 pr-3 bg-background border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="templateSearch" placeholder="Tìm lệnh / hoặc mẫu báo cáo công vụ... (Ctrl+K)" type="text"/>
+</div>
+</div>
+<!-- Phải -->
+<div class="flex items-center gap-3 shrink-0">
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+<span class="font-mono-xs text-mono-xs text-on-surface-variant">Kho PII: Hoạt động</span>
+</div>
+<button class="w-7 h-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors focus:outline-none focus:ring-2 focus:ring-primary-container" title="Cài đặt" type="button">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+</div>
+</header>
+<!-- 3-Pane Workspace -->
+<div class="flex flex-1 min-h-0 overflow-hidden">
+<!-- 2. Thanh bên trái (rộng 240px) -->
+<aside class="w-60 bg-background border-r border-outline-variant flex flex-col justify-between shrink-0 py-3 px-2.5 overflow-y-auto">
+<div class="space-y-5">
+<!-- Menu điều hướng chính -->
+<nav aria-label="Điều hướng chính" class="space-y-0.5">
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="workspaces">workspaces</span>
+<span>Không gian làm việc</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span>Sổ tay tri thức</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg font-label-md text-label-md bg-primary-fixed/50 text-primary-container font-semibold border-l-2 border-primary-container transition-colors" href="#" style="color: #0060AF; border-left-color: #0060AF; background-color: #EFF6FF;">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+<span>Thư viện mẫu</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="policy">policy</span>
+<span>Nhật ký &amp; Chính sách</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="dns">dns</span>
+<span>Hệ thống</span>
+</a>
+</nav>
+<!-- Bộ lọc danh mục mẫu -->
+<div class="pt-3 border-t border-outline-variant">
+<div class="px-2.5 mb-2 font-label-sm text-label-sm text-outline uppercase tracking-wider">Danh mục mẫu</div>
+<div class="space-y-0.5" id="categoryFilters">
+<button class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg font-label-md text-label-md bg-surface-container-lowest border border-outline-variant text-on-surface font-medium transition-colors" data-filter="all" type="button">
+<span>Tất cả mẫu</span>
+<span class="font-mono-xs text-mono-xs text-on-surface-variant">(18)</span>
+</button>
+<button class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-filter="system" type="button">
+<span>Lệnh hệ thống (/)</span>
+<span class="font-mono-xs text-mono-xs text-outline">(6)</span>
+</button>
+<button class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-filter="admin" type="button">
+<span>Văn bản hành chính công</span>
+<span class="font-mono-xs text-mono-xs text-outline">(5)</span>
+</button>
+<button class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-filter="security" type="button">
+<span>Kiểm duyệt mã &amp; Bảo mật</span>
+<span class="font-mono-xs text-mono-xs text-outline">(4)</span>
+</button>
+<button class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-filter="custom" type="button">
+<span>Mẫu tùy chỉnh nội bộ (.toml)</span>
+<span class="font-mono-xs text-mono-xs text-outline">(3)</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Chân trang -->
+<div class="pt-3 border-t border-outline-variant px-2.5">
+<div class="font-mono-xs text-mono-xs text-outline">SQLite • SQLCipher • FTS5+Vec</div>
+</div>
+</aside>
+<!-- 3. Khung giữa — Lưới Thư viện Lệnh & Mẫu -->
+<main class="flex-1 bg-background p-4 overflow-y-auto min-w-0">
+<div class="flex items-center justify-between mb-4">
+<div>
+<h1 class="font-headline-sm text-headline-sm text-on-surface">Thư viện Lệnh nhanh &amp; Mẫu báo cáo công vụ</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Chọn lệnh hoặc mẫu văn bản để xem trước cấu trúc biến và nạp vào phiên làm việc.</p>
+</div>
+<button class="px-3.5 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-colors flex items-center gap-1.5 shrink-0 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1" style="background-color: #0060AF;" type="button">
+<span>+ Tạo mẫu mới</span>
+</button>
+</div>
+<!-- Lưới 2 cột gồm 6 thẻ -->
+<div class="grid grid-cols-2 gap-4" id="templateGrid">
+<!-- Thẻ 1: /cong-van (đang chọn) -->
+<article class="template-card cursor-pointer bg-surface-container-lowest rounded-lg border border-primary-container ring-1 ring-primary-container/20 p-4 flex flex-col justify-between transition-colors" data-badge="NỘI BỘ" data-cmd="/cong-van" data-title="Soạn thảo Công văn hành chính" style="border: 1.5px solid transparent; background: linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(135deg, #0060AF, #E31837, #F5B700) border-box; box-shadow: 0 0 12px rgba(0, 96, 175, 0.14);">
+<div>
+<div class="flex items-center justify-between gap-2 mb-2">
+<span class="font-mono-sm text-mono-sm text-primary-container bg-primary-fixed/40 px-2 py-0.5 rounded" style="color: #0060AF; background-color: #EFF6FF; border-color: #BFDBFE;">/cong-van</span>
+<div class="flex items-center gap-1.5 flex-wrap justify-end">
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-mono-xs text-mono-xs text-on-surface-variant">Hành chính công</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed/50 font-mono-xs text-mono-xs text-primary">Bắt buộc trích dẫn</span>
+</div>
+</div>
+<h2 class="font-title-md text-title-md text-on-surface mb-1">Soạn thảo Công văn hành chính</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Sinh công văn chuẩn thể thức Nghị định 30/2020 kèm căn cứ pháp lý từ Sổ tay MCP.</p>
+</div>
+</article>
+<!-- Thẻ 2: /to-trinh -->
+<article class="template-card cursor-pointer bg-surface-container-lowest rounded-lg border border-outline-variant hover:border-outline p-4 flex flex-col justify-between transition-colors" data-badge="NỘI BỘ" data-cmd="/to-trinh" data-title="Lập Tờ trình phê duyệt dự án">
+<div>
+<div class="flex items-center justify-between gap-2 mb-2">
+<span class="font-mono-sm text-mono-sm text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant" style="color: #0060AF; background-color: #EFF6FF; border-color: #BFDBFE;">/to-trinh</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-mono-xs text-mono-xs text-on-surface-variant">Hành chính công</span>
+</div>
+<h2 class="font-title-md text-title-md text-on-surface mb-1">Lập Tờ trình phê duyệt dự án</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tổng hợp căn cứ, sự cần thiết, dự toán và kiến nghị trình lãnh đạo.</p>
+</div>
+</article>
+<!-- Thẻ 3: /bao-cao-72h -->
+<article class="template-card cursor-pointer bg-surface-container-lowest rounded-lg border border-outline-variant hover:border-outline p-4 flex flex-col justify-between transition-colors" data-badge="HẠN CHẾ" data-cmd="/bao-cao-72h" data-title="Báo cáo sự cố AI 72 giờ">
+<div>
+<div class="flex items-center justify-between gap-2 mb-2">
+<span class="font-mono-sm text-mono-sm text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant" style="color: #0060AF; background-color: #EFF6FF; border-color: #BFDBFE;">/bao-cao-72h</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed font-mono-xs text-mono-xs text-on-tertiary-fixed-variant">Luật AI 134/2025</span>
+</div>
+<h2 class="font-title-md text-title-md text-on-surface mb-1">Báo cáo sự cố AI 72 giờ</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Khởi tạo biên bản sự cố bảo mật/AI chuẩn biểu mẫu báo cáo SLA 72 giờ.</p>
+</div>
+</article>
+<!-- Thẻ 4: /plan -->
+<article class="template-card cursor-pointer bg-surface-container-lowest rounded-lg border border-outline-variant hover:border-outline p-4 flex flex-col justify-between transition-colors" data-badge="NỘI BỘ" data-cmd="/plan" data-title="Lập kế hoạch kỹ thuật chi tiết">
+<div>
+<div class="flex items-center justify-between gap-2 mb-2">
+<span class="font-mono-sm text-mono-sm text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant" style="color: #0060AF; background-color: #EFF6FF; border-color: #BFDBFE;">/plan</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-mono-xs text-mono-xs text-on-surface-variant">Lệnh hệ thống</span>
+</div>
+<h2 class="font-title-md text-title-md text-on-surface mb-1">Lập kế hoạch kỹ thuật chi tiết</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Chuyển sang chế độ chỉ đọc để phân tích kiến trúc và lập kế hoạch bước.</p>
+</div>
+</article>
+<!-- Thẻ 5: /security-review -->
+<article class="template-card cursor-pointer bg-surface-container-lowest rounded-lg border border-outline-variant hover:border-outline p-4 flex flex-col justify-between transition-colors" data-badge="MẬT" data-cmd="/security-review" data-title="Kiểm toán bảo mật mã nguồn">
+<div>
+<div class="flex items-center justify-between gap-2 mb-2">
+<span class="font-mono-sm text-mono-sm text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant" style="color: #0060AF; background-color: #EFF6FF; border-color: #BFDBFE;">/security-review</span>
+<span class="px-2 py-0.5 rounded-full bg-error-container font-mono-xs text-mono-xs text-on-error-container">Bảo mật</span>
+</div>
+<h2 class="font-title-md text-title-md text-on-surface mb-1">Kiểm toán bảo mật mã nguồn</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Rà soát tiêm lệnh, path traversal, rò rỉ PII và lỗi unwrap/panic.</p>
+</div>
+</article>
+<!-- Thẻ 6: /review -->
+<article class="template-card cursor-pointer bg-surface-container-lowest rounded-lg border border-outline-variant hover:border-outline p-4 flex flex-col justify-between transition-colors" data-badge="NỘI BỘ" data-cmd="/review" data-title="Đánh giá Diff trước khi hợp nhất">
+<div>
+<div class="flex items-center justify-between gap-2 mb-2">
+<span class="font-mono-sm text-mono-sm text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant" style="color: #0060AF; background-color: #EFF6FF; border-color: #BFDBFE;">/review</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-mono-xs text-mono-xs text-on-surface-variant">Kỹ thuật</span>
+</div>
+<h2 class="font-title-md text-title-md text-on-surface mb-1">Đánh giá Diff trước khi hợp nhất</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Phân tích thay đổi mã nguồn, ca biên và đề xuất bài test bổ sung.</p>
+</div>
+</article>
+</div>
+</main>
+<!-- 4. Ngăn phải — Xem trước & Chạy mẫu (rộng 340px) -->
+<aside class="w-[340px] bg-surface-container-lowest border-l border-outline-variant flex flex-col justify-between shrink-0 p-4 overflow-y-auto">
+<div class="space-y-4">
+<!-- Tiêu đề ngăn phải -->
+<div class="pb-3 border-b border-outline-variant">
+<div class="flex items-center justify-between gap-2 mb-1.5">
+<span class="font-mono-sm text-mono-sm text-primary-container bg-primary-fixed/40 px-2 py-0.5 rounded" id="previewCmd" style="color: #0060AF; background-color: #EFF6FF;">/cong-van</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-mono-xs text-mono-xs text-on-surface-variant" id="previewBadge">NỘI BỘ</span>
+</div>
+<h2 class="font-title-md text-title-md text-on-surface" id="previewTitle">Soạn thảo Công văn hành chính</h2>
+</div>
+<!-- Mục Biến đầu vào mẫu -->
+<div class="space-y-3">
+<div class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Biến đầu vào mẫu</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Cơ quan nhận</label>
+<input class="w-full h-8 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" type="text" value="Sở Khoa học và Công nghệ"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Trích yếu nội dung</label>
+<input class="w-full h-8 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" type="text" value="V/v triển khai hạ tầng AI nội bộ"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Sổ tay căn cứ</label>
+<select class="w-full h-8 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container">
+<option selected="">Văn bản Luật AI 2025–2026</option>
+<option>Nghị định 30/2020/NĐ-CP về công tác văn thư</option>
+<option>Quy chế bảo mật &amp; Kho PII nội bộ</option>
+</select>
+</div>
+</div>
+<!-- Mục Nội dung Prompt chuẩn (xem trước) -->
+<div class="space-y-2">
+<div class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Nội dung Prompt chuẩn (xem trước)</div>
+<div class="bg-background border border-outline-variant rounded-lg p-3 font-mono-sm text-mono-sm text-on-surface-variant whitespace-pre-line leading-relaxed" id="previewPrompt">Vai trò: Chuyên viên pháp chế &amp; văn thư công vụ.
+Yêu cầu: Soạn thảo công văn gửi {{co_quan_nhan}} về việc "{{trich_yeu}}" theo đúng thể thức Nghị định 30/2020/NĐ-CP.
+
+Quy tắc bắt buộc:
+1. Trích dẫn chính xác Số hiệu, Điều/Khoản từ Sổ tay căn cứ [{{so_tay_can_cu}}].
+2. Tuyệt đối KHÔNG bịa đặt số liệu hoặc thông tin ngoài nguồn nội bộ đã nạp qua MCP.
+3. Gắn nhãn phân loại dữ liệu ở phần đầu văn bản.</div>
+</div>
+</div>
+<!-- 2 nút cuối ngăn phải -->
+<div class="pt-4 mt-4 border-t border-outline-variant flex items-center gap-2">
+<button class="flex-1 h-8 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+          Chỉnh sửa mẫu
+        </button>
+<button class="flex-1 h-8 px-3 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-colors" style="background-color: #0060AF;" type="button">
+          Dùng mẫu này trong phiên
+        </button>
+</div>
+</aside>
+</div>
+<script>
+    (function () {
+      const cards = document.querySelectorAll('.template-card');
+      const previewCmd = document.getElementById('previewCmd');
+      const previewTitle = document.getElementById('previewTitle');
+      const previewBadge = document.getElementById('previewBadge');
+
+      cards.forEach((card) => {
+        card.addEventListener('click', () => {
+          cards.forEach((c) => {
+            c.classList.remove('border-primary-container', 'ring-1', 'ring-primary-container/20');
+            c.classList.add('border-outline-variant');
+          });
+          card.classList.remove('border-outline-variant');
+          card.classList.add('border-primary-container', 'ring-1', 'ring-primary-container/20');
+
+          previewCmd.textContent = card.dataset.cmd;
+          previewTitle.textContent = card.dataset.title;
+          previewBadge.textContent = card.dataset.badge;
+        });
+      });
+
+      const searchInput = document.getElementById('templateSearch');
+      searchInput.addEventListener('input', (e) => {
+        const q = e.target.value.toLowerCase().trim();
+        cards.forEach((card) => {
+          const text = card.textContent.toLowerCase();
+          card.style.display = text.includes(q) ? '' : 'none';
+        });
+      });
+    })();
+  </script>
+</body></html>

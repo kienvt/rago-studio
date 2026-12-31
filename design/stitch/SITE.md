@@ -9,9 +9,9 @@
 - **Security Invariant:** Zero raw PII (`CCCD`, `SĐT`, `MST`, account numbers, secret document IDs) leaves the local Rust `PolicyGate` boundary. `SECRET` notebooks are hard-locked to on-premise / air-gapped LLMs.
 
 ## 2. Tech Stack & Viewport Constraints
-- **Client Runtime:** Flutter (Impeller/Skia) + Rust Core via `flutter_rust_bridge` v2.
-- **Avoid in UI:** Heavy blur/glassmorphism, animated gradients, or GPU-expensive shadows (optimized for low-power 2-core CPUs / 8GB RAM).
-- **Desktop / Tablet Viewport (Primary):** `1280x853px` (Surface Go 2 10.5", 3:2 aspect ratio, 1920x1280 @ 150% scaling), Windows & Linux.
+- **Client Runtime:** Flutter (Impeller/Skia) — 1 codebase đa nền tảng (Desktop + Mobile) giao tiếp với Local/Remote Rust Daemon (`apps/rago-daemon`) qua **AG-UI 1.0 SSE + REST** và điều phối external agents qua **ACP** (`agy acp`, `claude-agent-acp`, `pi-acp`).
+- **Avoid in UI:** Heavy blur/glassmorphism, animated gradients, or GPU-expensive shadows (optimized for low-power 2-core CPUs / 8GB RAM; mọi hiệu ứng luminous có cờ `lowPowerMode` / `reduceMotion`).
+- **Desktop / Tablet Viewport (Primary):** `1280x853px` (Surface Go 2 10.5", 3:2 aspect ratio, 1920x1280 @ 150% scaling), macOS, Windows & Linux.
 - **Mobile Viewport (Companion):** `390x844px` portrait, Android & iOS (connects to desktop/server Rust daemon via Tailscale or Cloudflare Tunnel).
 - **Shared Chrome Architecture:**
   - Desktop Top Bar (`44px`): Brand + active Workspace/Notebook + Classification badge | Center Agent selector pill (`agy acp`, `pi-acp`, `claude-agent-acp`, `On-Prem LLM`) | Right `PII Vault` shield pill + Route badge (`Cloud` / `On-Prem`) + Theme toggle.
@@ -25,7 +25,7 @@
 - **Canonical Design Block (copy verbatim into every Stitch prompt):**
   - Canvas `#F7F8FA`, Surface `#FFFFFF`, Subtle `#EEF1F5`, Hairline border `1px solid #DFE3EA`
   - Text Primary `#111827`, Secondary `#4B5563`, Muted `#6B7280`
-  - Primary Accent `#1D4ED8` (Royal Gov Blue), Soft `#EFF6FF`
+  - Primary Accent `#0060AF` (Xanh MobiFone — đồng bộ `STITCH_DESIGN_SYSTEM.md`), Soft `#EFF6FF`, Secondary `#E31837` (Đỏ Son), Tertiary `#F5B700` (Vàng Sao)
   - Typography: `Inter` (UI/body, Vietnamese diacritics clean) + `JetBrains Mono` (code, diffs, tool calls, audit logs, SQL/shell, token pills)
   - Radius: Cards `8px`, Inputs/Composer `10px`, Badges/Pills `999px` (classification) / `4px` (PII tokens)
   - Classification Badges: `PUBLIC` (`#059669` / `#ECFDF5`), `INTERNAL` (`#2563EB` / `#EFF6FF`), `RESTRICTED` (`#D97706` / `#FFFBEB`), `SECRET` (`#DC2626` / `#FEF2F2`)

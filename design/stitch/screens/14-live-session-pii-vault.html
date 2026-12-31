@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GovAgent Studio — Kho Ẩn danh Dữ liệu Cá nhân Trực tiếp trong Phiên</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed": "#eaddff",
+            "surface-variant": "#e1e2e4",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed": "#25005a",
+            "primary-fixed-dim": "#b7c4ff",
+            "on-tertiary-fixed": "#390c00",
+            "surface-bright": "#f8f9fb",
+            "on-error": "#ffffff",
+            "primary-fixed": "#dce1ff",
+            "surface-tint": "#2151da",
+            "inverse-primary": "#b7c4ff",
+            "surface-container-highest": "#e1e2e4",
+            "surface-container-high": "#e7e8ea",
+            "on-primary-container": "#cad3ff",
+            "surface-dim": "#d9dadc",
+            "error-container": "#ffdad6",
+            "on-background": "#191c1e",
+            "on-tertiary-container": "#ffc9b7",
+            "on-surface-variant": "#434655",
+            "secondary": "#712ae2",
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a",
+            "surface-container": "#edeef0",
+            "on-tertiary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "surface": "#f8f9fb",
+            "on-surface": "#191c1e",
+            "primary": "#0037b0",
+            "on-secondary-container": "#fffbff",
+            "outline-variant": "#c4c5d7",
+            "tertiary-container": "#a73400",
+            "tertiary-fixed-dim": "#ffb59c",
+            "on-primary-fixed": "#001551",
+            "tertiary": "#7f2500",
+            "primary-container": "#1d4ed8",
+            "tertiary-fixed": "#ffdbcf",
+            "on-primary-fixed-variant": "#0039b5",
+            "surface-container-low": "#f2f4f6",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed-variant": "#832700",
+            "inverse-on-surface": "#f0f1f3",
+            "secondary-fixed-dim": "#d2bbff",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "background": "#f8f9fb",
+            "outline": "#747686",
+            "secondary-container": "#8a4cfc",
+            "inverse-surface": "#2e3132"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "mono-sm": ["JetBrains Mono"],
+            "body-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "title-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "mono-md": ["JetBrains Mono"],
+            "body-md": ["Inter"],
+            "mono-xs": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-lg": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "mono-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "mono-xs": ["11px", { "lineHeight": "14px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased h-screen flex flex-col overflow-hidden">
+<!-- TopNavBar (44px / h-11) -->
+<header class="bg-surface-container-lowest border-b border-outline-variant h-11 w-full flex items-center justify-between px-4 shrink-0">
+<!-- Left: Brand + Project + Classification -->
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded flex items-center justify-center shrink-0"><svg class="w-6 h-6" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><defs><lineargradient gradientunits="userSpaceOnUse" id="civicShieldGrad" x1="0" x2="24" y1="0" y2="24"><stop offset="0%" stop-color="#0060AF"></stop><stop offset="55%" stop-color="#E31837"></stop><stop offset="100%" stop-color="#F5B700"></stop></lineargradient></defs><path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="url(#civicShieldGrad)"></path><path d="M12 7.2L13.18 10.82H16.98L13.9 13.06L15.08 16.68L12 14.44L8.92 16.68L10.1 13.06L7.02 10.82H10.82L12 7.2Z" fill="#FFFFFF"></path></svg></div>
+<span class="font-title-md text-title-md font-bold tracking-tight text-on-surface">GovAgent Studio</span>
+</div>
+<span class="text-outline-variant">|</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Dự án Cổng Dịch vụ Công 2026</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tertiary-fixed border border-tertiary-fixed-dim text-tertiary font-mono-xs text-mono-xs font-semibold">HẠN CHẾ</span>
+</div>
+<!-- Center: Live Session Title -->
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface-variant">Kho PII Trực tiếp — Phiên</span>
+<span class="font-mono-sm text-mono-sm bg-surface-container-low border border-outline-variant px-1.5 py-0.5 rounded text-on-surface">s_9a42c</span>
+</div>
+<!-- Right: RAM Status + Settings -->
+<div class="flex items-center gap-3">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="font-label-md text-label-md text-on-surface">Kho PII đang lọc trực tiếp trong RAM • 0 byte thô thoát ra ngoài</span>
+</div>
+<button aria-label="Cài đặt" class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1 transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+</div>
+</header>
+<!-- Workspace Body -->
+<div class="flex flex-1 min-h-0">
+<!-- SideNavBar (240px / w-60) -->
+<aside class="w-60 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between px-3 py-4 shrink-0">
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">chat</span>
+<span>Không gian làm việc</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">folder_open</span>
+<span>Sổ tay tri thức</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">build</span>
+<span>Thư viện mẫu</span>
+</a>
+<!-- Active Parent + Sub-item -->
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-label-md text-label-md bg-primary-fixed/50 text-primary-container font-semibold transition-colors duration-150" href="#" style="color: #0060AF; background-color: rgba(0, 96, 175, 0.08);">
+<span class="material-symbols-outlined text-[18px]">policy</span>
+<span>Nhật ký &amp; Chính sách</span>
+</a>
+<div class="pl-5 flex flex-col gap-1">
+<a class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-label-md text-label-md text-primary-container font-semibold border-l-2 border-primary-container bg-primary-fixed/30" href="#" style="color: #0060AF; border-left-color: #0060AF; background-color: rgba(0, 96, 175, 0.06);">
+<span class="material-symbols-outlined text-[16px]">shield_lock</span>
+<span>Kho PII phiên hiện tại</span>
+</a>
+</div>
+</div>
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+<span>Hệ thống</span>
+</a>
+</nav>
+<!-- Sidebar Footer -->
+<div class="pt-3 border-t border-outline-variant px-2">
+<p class="font-mono-xs text-mono-xs text-on-surface-variant">SQLite • SQLCipher • FTS5+Vec</p>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 bg-surface p-5 overflow-y-auto flex flex-col gap-4">
+<!-- Header Row -->
+<div class="flex items-center justify-between gap-4">
+<h1 class="font-headline-sm text-headline-sm text-on-surface">Kho Ẩn danh Dữ liệu Cá nhân (PII Vault — Chỉ lưu trên RAM)</h1>
+<div class="flex items-center gap-2.5 shrink-0">
+<button class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant font-label-md text-label-md text-on-surface hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1 transition-colors duration-150" id="toggleAllBtn" type="button">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+<span>Hiện giá trị gốc (Yêu cầu xác nhận)</span>
+</button>
+<button class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-container-lowest border border-error font-label-md text-label-md text-error hover:bg-error-container/40 focus:outline-none focus:ring-2 focus:ring-error focus:ring-offset-1 transition-colors duration-150" id="zeroizeBtn" style="border-color: #E31837; color: #E31837; background-color: #FFF5F6;" type="button">
+<span class="material-symbols-outlined text-[16px]">delete_forever</span>
+<span>Xóa trắng Kho PII khỏi RAM</span>
+</button>
+</div>
+</div>
+<!-- 3 Metric Cards -->
+<div class="grid grid-cols-3 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-1">
+<span class="font-label-md text-label-md text-on-surface-variant">Thực thể đang che trong phiên</span>
+<span class="font-headline-lg text-headline-lg text-secondary font-bold" id="entityCount">6 mục</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-1">
+<span class="font-label-md text-label-md text-on-surface-variant">Số lần chặn lộ lên LLM</span>
+<span class="font-headline-lg text-headline-lg text-primary font-bold">14 lượt</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col justify-between gap-1">
+<span class="font-label-md text-label-md text-on-surface-variant">Trạng thái lưu đĩa</span>
+<div class="flex items-baseline justify-between gap-2">
+<span class="font-headline-lg text-headline-lg text-primary-container font-bold">0 byte trên ổ cứng</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Tự hủy khi đóng phiên</span>
+</div>
+</div>
+<!-- Compliance Banner -->
+<div class="bg-secondary-fixed/50 border border-secondary-fixed-dim rounded-lg px-4 py-3 flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-secondary shrink-0" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<p class="font-body-sm text-body-sm text-on-secondary-fixed">
+<span class="font-semibold">Tuân thủ Luật BVDLCN 91/2025/QH15:</span> Toàn bộ giá trị gốc được bọc <span class="font-mono-sm text-mono-sm bg-surface-container-lowest/80 px-1 py-0.5 rounded border border-secondary-fixed-dim">Zeroizing&lt;String&gt;</span> trên RAM cục bộ, không ghi vào lịch sử hội thoại hay checkpoint.
+        </p>
+</div>
+<!-- Two-Way Anonymization Mapping Table -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden flex flex-col">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant">
+<th class="px-4 py-2.5 font-label-md text-label-md text-on-surface-variant">Mã thay thế gửi Agent</th>
+<th class="px-4 py-2.5 font-label-md text-label-md text-on-surface-variant">Loại định danh VN</th>
+<th class="px-4 py-2.5 font-label-md text-label-md text-on-surface-variant">Giá trị gốc cục bộ</th>
+<th class="px-4 py-2.5 font-label-md text-label-md text-on-surface-variant">Nguồn phát hiện</th>
+<th class="px-4 py-2.5 font-label-md text-label-md text-on-surface-variant">Lượt dùng</th>
+<th class="px-4 py-2.5 font-label-md text-label-md text-on-surface-variant text-right">Thao tác</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant" id="piiTableBody">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150" style="background: linear-gradient(90deg, rgba(0, 96, 175, 0.06) 0%, rgba(227, 24, 55, 0.05) 50%, rgba(245, 183, 0, 0.07) 100%); box-shadow: inset 3px 0 0 #0060AF;">
+<td class="px-4 py-2.5">
+<span class="inline-block px-2 py-0.5 rounded bg-secondary-fixed/60 border border-secondary-fixed-dim text-secondary font-mono-sm text-mono-sm">&lt;PERSON_1&gt;</span>
+</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">Họ và tên công dân</td>
+<td class="px-4 py-2.5 font-mono-sm text-mono-sm text-on-surface" data-masked="Nguyễn ••• A" data-raw="Nguyễn Văn A">Nguyễn ••• A</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface-variant">Tin nhắn người dùng</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">4 lần</td>
+<td class="px-4 py-2.5 text-right">
+<button class="reveal-row-btn px-2.5 py-1 rounded bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Xem</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150" style="background: linear-gradient(90deg, rgba(0, 96, 175, 0.06) 0%, rgba(227, 24, 55, 0.05) 50%, rgba(245, 183, 0, 0.07) 100%); box-shadow: inset 3px 0 0 #0060AF;">
+<td class="px-4 py-2.5">
+<span class="inline-block px-2 py-0.5 rounded bg-secondary-fixed/60 border border-secondary-fixed-dim text-secondary font-mono-sm text-mono-sm">&lt;CCCD_1&gt;</span>
+</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">Căn cước công dân (12 số)</td>
+<td class="px-4 py-2.5 font-mono-sm text-mono-sm text-on-surface" data-masked="001095••••••" data-raw="001095012345">001095••••••</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface-variant">Tin nhắn người dùng</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">3 lần</td>
+<td class="px-4 py-2.5 text-right">
+<button class="reveal-row-btn px-2.5 py-1 rounded bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Xem</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150">
+<td class="px-4 py-2.5">
+<span class="inline-block px-2 py-0.5 rounded bg-secondary-fixed/60 border border-secondary-fixed-dim text-secondary font-mono-sm text-mono-sm">&lt;MST_1&gt;</span>
+</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">Mã số thuế (Kiểm tra mod-11)</td>
+<td class="px-4 py-2.5 font-mono-sm text-mono-sm text-on-surface" data-masked="010123••••" data-raw="0101234567">010123••••</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface-variant">Tệp hồ sơ MCP</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">2 lần</td>
+<td class="px-4 py-2.5 text-right">
+<button class="reveal-row-btn px-2.5 py-1 rounded bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Xem</button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150">
+<td class="px-4 py-2.5">
+<span class="inline-block px-2 py-0.5 rounded bg-secondary-fixed/60 border border-secondary-fixed-dim text-secondary font-mono-sm text-mono-sm">&lt;BHYT_1&gt;</span>
+</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">Mã thẻ BHYT (15 ký tự)</td>
+<td class="px-4 py-2.5 font-mono-sm text-mono-sm text-on-surface" data-masked="DN4010•••••••••" data-raw="DN4010123456789">DN4010•••••••••</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface-variant">Tệp hồ sơ MCP</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">2 lần</td>
+<td class="px-4 py-2.5 text-right">
+<button class="reveal-row-btn px-2.5 py-1 rounded bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Xem</button>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150">
+<td class="px-4 py-2.5">
+<span class="inline-block px-2 py-0.5 rounded bg-secondary-fixed/60 border border-secondary-fixed-dim text-secondary font-mono-sm text-mono-sm">&lt;PHONE_1&gt;</span>
+</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">Số điện thoại VN</td>
+<td class="px-4 py-2.5 font-mono-sm text-mono-sm text-on-surface" data-masked="0912••••78" data-raw="0912345678">0912••••78</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface-variant">Tin nhắn người dùng</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">2 lần</td>
+<td class="px-4 py-2.5 text-right">
+<button class="reveal-row-btn px-2.5 py-1 rounded bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Xem</button>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150">
+<td class="px-4 py-2.5">
+<span class="inline-block px-2 py-0.5 rounded bg-secondary-fixed/60 border border-secondary-fixed-dim text-secondary font-mono-sm text-mono-sm">&lt;BANK_1&gt;</span>
+</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">Số tài khoản Vietcombank</td>
+<td class="px-4 py-2.5 font-mono-sm text-mono-sm text-on-surface" data-masked="001100•••••••" data-raw="0011001234567">001100•••••••</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface-variant">Tệp hồ sơ MCP</td>
+<td class="px-4 py-2.5 font-body-sm text-body-sm text-on-surface">1 lần</td>
+<td class="px-4 py-2.5 text-right">
+<button class="reveal-row-btn px-2.5 py-1 rounded bg-surface-container-lowest border border-outline-variant font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">Xem</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer -->
+<div class="bg-surface-container-low border-t border-outline-variant px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+<span class="font-label-md text-label-md text-on-surface-variant">Chế độ đầu ra cho người dùng cục bộ:</span>
+<div class="flex items-center gap-6">
+<label class="inline-flex items-center gap-2 cursor-pointer font-body-sm text-body-sm text-on-surface">
+<input checked="" class="text-primary-container border-outline-variant focus:ring-primary-container" name="output_mode" type="radio" value="restore"/>
+<span>Tự động khôi phục bản gốc cho cán bộ đã xác thực</span>
+</label>
+<label class="inline-flex items-center gap-2 cursor-pointer font-body-sm text-body-sm text-on-surface">
+<input class="text-primary-container border-outline-variant focus:ring-primary-container" name="output_mode" type="radio" value="keep_masked"/>
+<span>Giữ nguyên mã ẩn danh</span>
+</label>
+</div>
+</div>
+</div>
+</main>
+</div>
+<script>
+    document.querySelectorAll('.reveal-row-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('tr');
+        const cell = row.querySelector('td[data-masked]');
+        const isRevealed = btn.dataset.revealed === 'true';
+        if (isRevealed) {
+          cell.textContent = cell.dataset.masked;
+          btn.textContent = 'Xem';
+          btn.dataset.revealed = 'false';
+        } else {
+          cell.textContent = cell.dataset.raw;
+          btn.textContent = 'Ẩn';
+          btn.dataset.revealed = 'true';
+        }
+      });
+    });
+
+    const toggleAllBtn = document.getElementById('toggleAllBtn');
+    let allRevealed = false;
+    toggleAllBtn.addEventListener('click', () => {
+      allRevealed = !allRevealed;
+      document.querySelectorAll('.reveal-row-btn').forEach(btn => {
+        const row = btn.closest('tr');
+        const cell = row.querySelector('td[data-masked]');
+        if (allRevealed) {
+          cell.textContent = cell.dataset.raw;
+          btn.textContent = 'Ẩn';
+          btn.dataset.revealed = 'true';
+        } else {
+          cell.textContent = cell.dataset.masked;
+          btn.textContent = 'Xem';
+          btn.dataset.revealed = 'false';
+        }
+      });
+      toggleAllBtn.querySelector('span:last-child').textContent = allRevealed
+        ? 'Ẩn toàn bộ giá trị gốc'
+        : 'Hiện giá trị gốc (Yêu cầu xác nhận)';
+    });
+  </script>
+</body></html>

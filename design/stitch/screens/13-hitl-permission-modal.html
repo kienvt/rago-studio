@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GovAgent Studio — Phê duyệt Bảo mật HITL</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a",
+            "outline": "#747686",
+            "surface-bright": "#f8f9fb",
+            "tertiary-fixed-dim": "#ffb59c",
+            "on-background": "#191c1e",
+            "on-error": "#ffffff",
+            "surface": "#f8f9fb",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "on-tertiary-fixed": "#390c00",
+            "tertiary-fixed": "#ffdbcf",
+            "on-primary-container": "#cad3ff",
+            "on-tertiary-container": "#ffc9b7",
+            "on-secondary-fixed": "#25005a",
+            "surface-container-low": "#f2f4f6",
+            "secondary-fixed": "#eaddff",
+            "inverse-surface": "#2e3132",
+            "primary-container": "#1d4ed8",
+            "surface-variant": "#e1e2e4",
+            "tertiary-container": "#a73400",
+            "on-primary-fixed-variant": "#0039b5",
+            "on-secondary-container": "#fffbff",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#434655",
+            "surface-dim": "#d9dadc",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "outline-variant": "#c4c5d7",
+            "on-tertiary-fixed-variant": "#832700",
+            "inverse-primary": "#b7c4ff",
+            "surface-container-high": "#e7e8ea",
+            "on-secondary": "#ffffff",
+            "tertiary": "#7f2500",
+            "primary-fixed-dim": "#b7c4ff",
+            "secondary-container": "#8a4cfc",
+            "background": "#f8f9fb",
+            "on-primary-fixed": "#001551",
+            "primary-fixed": "#dce1ff",
+            "secondary-fixed-dim": "#d2bbff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-highest": "#e1e2e4",
+            "surface-tint": "#2151da",
+            "inverse-on-surface": "#f0f1f3",
+            "on-surface": "#191c1e",
+            "surface-container": "#edeef0",
+            "secondary": "#712ae2",
+            "primary": "#0037b0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "mono-xs": ["JetBrains Mono"],
+            "body-md": ["Inter"],
+            "mono-md": ["JetBrains Mono"],
+            "body-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "title-md": ["Inter"],
+            "label-md": ["Inter"],
+            "title-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "mono-sm": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "mono-xs": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "mono-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "title-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased overflow-hidden select-none">
+<!-- Main Workspace Shell (04-main-workspace) -->
+<div class="relative w-[1280px] h-[853px] mx-auto flex flex-col bg-surface overflow-hidden border border-outline-variant">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline flex justify-between items-center w-full h-11 px-4 shrink-0">
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[16px]">shield_lock</span>
+</div>
+<span class="text-title-md font-title-md text-on-surface dark:text-inverse-on-surface tracking-tight">GovAgent Studio</span>
+</div>
+<!-- Search Bar on Left -->
+<div class="flex items-center gap-2 bg-surface-container-low border border-outline-variant rounded-lg px-2.5 h-7 w-64">
+<span class="material-symbols-outlined text-on-surface-variant text-[15px]">search</span>
+<span class="text-label-md font-label-md text-outline">Tìm kiếm phiên, chính sách...</span>
+<span class="ml-auto font-mono-xs text-mono-xs text-outline bg-surface-container-lowest border border-outline-variant rounded px-1">⌘K</span>
+</div>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center gap-5 h-11">
+<a class="h-full flex items-center text-label-md font-label-md text-primary dark:text-inverse-primary font-semibold border-b-2 border-primary dark:border-inverse-primary" href="#">Workspace</a>
+<a class="h-full flex items-center text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:text-on-surface px-1.5 transition-colors" href="#">Audit Log</a>
+<a class="h-full flex items-center text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:text-on-surface px-1.5 transition-colors" href="#">Policies</a>
+</nav>
+</div>
+<div class="flex items-center gap-2.5">
+<button class="bg-primary-container text-on-primary text-label-md font-label-md px-3 h-7 rounded-lg flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px]">add</span>
+<span>New Session</span>
+</button>
+<button class="w-7 h-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low">
+<span class="material-symbols-outlined text-[18px]">notifications</span>
+</button>
+<button class="w-7 h-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low">
+<span class="material-symbols-outlined text-[18px]">help</span>
+</button>
+<img alt="Analyst profile avatar" class="w-7 h-7 rounded-full object-cover border border-outline-variant" data-alt="A clean, minimalist studio portrait of a Vietnamese government cybersecurity analyst wearing smart-casual business attire against a neutral light gray background, soft even lighting, crisp modern enterprise aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBLKLm7Jbv0asY2rWIgWXl3Z8A5h2mA-RgW9xqRO4rZna8yt2uW2qZ3kk6J3bmpSz0QVhoPdhxSZW-eH6MfAtkL15V9BJRx-OxVGmY-0OMuUuMuPJuAmL4qbhlFdhdiMSILsE0o-Cu0ayWhdc_16uPFB9n6Y8XfrrKPeYhZb0uvlDhSBFLEQAAo7LSLfmFV4PrHPEzHM4VZD8ZuKNhHxUbYKuL50G5O0QBhbkqDinxi_4gqjau_jJgcSP_TeQXPRU"/>
+</div>
+</header>
+<!-- Workspace Body -->
+<div class="flex flex-1 min-h-0">
+<!-- SideNavBar -->
+<aside class="bg-surface-container-lowest dark:bg-inverse-surface border-r border-outline-variant dark:border-outline flex flex-col justify-between w-60 h-full px-3 py-4 shrink-0">
+<div class="flex flex-col gap-4">
+<div class="px-2">
+<div class="text-title-md font-title-md text-on-surface dark:text-inverse-on-surface">GovAgent Studio</div>
+<div class="text-mono-xs font-mono-xs text-outline tracking-wider mt-0.5">ENTERPRISE WORKSPACE</div>
+</div>
+<button class="w-full bg-surface-container-lowest border border-outline-variant text-on-surface text-label-md font-label-md h-8 rounded-lg flex items-center justify-center gap-1.5 hover:bg-surface-container-low">
+<span class="material-symbols-outlined text-[16px]">edit_square</span>
+<span>New Thread</span>
+</button>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-label-md font-label-md text-primary-container dark:text-inverse-primary font-semibold border-l-2 border-primary-container dark:border-inverse-primary bg-primary-fixed/30" href="#">
+<span class="material-symbols-outlined text-[18px]">chat</span>
+<span>Sessions</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" href="#">
+<span class="material-symbols-outlined text-[18px]">folder_open</span>
+<span>Knowledge Base</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" href="#">
+<span class="material-symbols-outlined text-[18px]">build</span>
+<span>Agent Tools</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" href="#">
+<span class="material-symbols-outlined text-[18px]">policy</span>
+<span>Compliance</span>
+</a>
+</nav>
+</div>
+<div class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined text-[18px]">history</span>
+<span>Audit Trail</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-label-md font-label-md text-on-surface-variant hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+<span>Settings</span>
+</a>
+</div>
+</aside>
+<!-- Central Chat / Thread Canvas -->
+<main class="flex-1 flex flex-col bg-surface min-w-0">
+<!-- Thread Header -->
+<div class="h-11 bg-surface-container-lowest border-b border-outline-variant px-5 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="text-title-md font-title-md text-on-surface">Kiểm thử bảo mật rago-security &amp; đối soát chính sách</span>
+<span class="font-mono-xs text-mono-xs px-2 py-0.5 rounded-full bg-tertiary-fixed/40 text-tertiary border border-tertiary-fixed-dim">HẠN CHẾ</span>
+</div>
+<span class="font-mono-xs text-mono-xs text-outline">ID: ses_94a1c0</span>
+</div>
+<!-- Chat Messages -->
+<div class="flex-1 p-6 space-y-5 overflow-hidden">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 max-w-2xl">
+<div class="text-label-md font-label-md text-on-surface-variant mb-1">Chuyên viên phân tích</div>
+<p class="text-body-md font-body-md text-on-surface">Chạy bộ kiểm thử bảo mật cho crate <span class="font-mono-sm text-mono-sm bg-surface-container px-1 rounded">rago-security</span> và kiểm tra thay đổi trong tệp cấu hình chính sách quốc gia.</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 max-w-2xl space-y-3">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-primary-container font-semibold">pi-acp Agent</span>
+<span class="font-mono-xs text-mono-xs text-outline">Đang chờ phê duyệt HITL</span>
+</div>
+<p class="text-body-md font-body-md text-on-surface">Tôi đã phân tích yêu cầu và chuẩn bị lệnh thực thi trong môi trường Sandbox. Thao tác này cần đọc tệp cấu hình chính sách nên hệ thống yêu cầu xác nhận trực tiếp.</p>
+</div>
+</div>
+<!-- Composer -->
+<div class="p-4 bg-surface-container-lowest border-t border-outline-variant">
+<div class="border border-outline-variant rounded-xl p-3 bg-surface-container-lowest text-outline text-body-sm font-body-sm">
+            Nhập lệnh hoặc câu hỏi tiếp theo...
+          </div>
+</div>
+</main>
+<!-- Right Citation / Inspector Drawer -->
+<aside class="w-72 bg-surface-container-lowest border-l border-outline-variant p-4 flex flex-col gap-3 shrink-0">
+<div class="text-title-md font-title-md text-on-surface">Trích dẫn &amp; Chính sách</div>
+<div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant space-y-1.5">
+<div class="font-mono-xs text-mono-xs text-primary-container">Luật AI 134/2025</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">Điều 18: Giám sát con người (HITL) đối với tác vụ truy cập cấu hình hệ thống.</div>
+</div>
+<div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant space-y-1.5">
+<div class="font-mono-xs text-mono-xs text-on-surface">configs/policy.gov-vn.toml</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">Tệp cấu hình quy tắc kiểm soát truy cập mức HẠN CHẾ.</div>
+</div>
+</aside>
+</div>
+<!-- Dimmed Backdrop Overlay (rgba(17,24,39,0.45)) -->
+<div class="absolute inset-0 bg-on-surface/45 flex items-center justify-center z-50 p-4" style="background-color: rgba(17, 24, 39, 0.45);">
+<!-- HITL Security Approval Modal -->
+<div class="w-[540px] bg-surface-container-lowest rounded-lg border border-outline-variant shadow-sm overflow-hidden" style="max-width: 460px; width: 100%; border: 1.5px solid transparent; background-image: linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(135deg, #0060AF 0%, #E31837 50%, #F5B700 100%); background-origin: border-box; background-clip: padding-box, border-box; box-shadow: 0 12px 32px -4px rgba(0, 96, 175, 0.16), 0 0 18px rgba(245, 183, 0, 0.14);">
+<!-- 1. Modal Header -->
+<div class="px-5 py-3.5 border-b border-outline-variant flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: linear-gradient(135deg, rgba(0,96,175,0.10), rgba(227,24,55,0.08), rgba(245,183,0,0.12)); border: 1px solid rgba(0,96,175,0.22);"><svg fill="none" height="18" viewbox="0 0 24 24" width="18" xmlns="http://www.w3.org/2000/svg"><defs><lineargradient gradientunits="userSpaceOnUse" id="mpsShieldGrad" x1="2" x2="22" y1="2" y2="22"><stop offset="0%" stop-color="#0060AF"></stop><stop offset="50%" stop-color="#E31837"></stop><stop offset="100%" stop-color="#F5B700"></stop></lineargradient></defs><path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="url(#mpsShieldGrad)" fill-opacity="0.12" stroke="url(#mpsShieldGrad)" stroke-width="1.8"></path><path d="M12 7.2L13.25 10.1L16.4 10.38L14 12.45L14.72 15.55L12 13.9L9.28 15.55L10 12.45L7.6 10.38L10.75 10.1L12 7.2Z" fill="url(#mpsShieldGrad)"></path></svg></div>
+<h2 class="text-title-lg font-title-lg text-on-surface">Agent yêu cầu phê duyệt thao tác (HITL)</h2>
+</div>
+<div class="text-label-md font-label-md text-on-surface-variant shrink-0">
+            Mã điểm dừng: <span class="font-mono-sm text-mono-sm text-on-surface bg-surface-container px-1.5 py-0.5 rounded">cp_8f2a19</span>
+</div>
+</div>
+<!-- Modal Body -->
+<div class="p-5 space-y-4">
+<!-- 2. Context Info -->
+<div class="flex flex-wrap items-center gap-2">
+<div class="flex items-center gap-1.5 text-label-md font-label-md text-on-surface-variant">
+<span>Agent yêu cầu:</span>
+<span class="font-mono-xs text-mono-xs px-2 py-0.5 rounded-full bg-primary-fixed/60 text-primary-container">pi-acp</span>
+</div>
+<span class="text-outline-variant">•</span>
+<div class="flex items-center gap-1.5 text-label-md font-label-md text-on-surface-variant">
+<span>Loại hành động:</span>
+<span class="font-mono-xs text-mono-xs px-2 py-0.5 rounded bg-surface-container text-on-surface">terminal/create</span>
+</div>
+<span class="text-outline-variant">•</span>
+<div class="flex items-center gap-1.5 text-label-md font-label-md text-on-surface-variant">
+<span>Mức mật phiên:</span>
+<span class="font-mono-xs text-mono-xs px-2 py-0.5 rounded-full bg-tertiary-fixed/40 border border-tertiary-fixed-dim text-tertiary">HẠN CHẾ</span>
+</div>
+</div>
+<!-- AST Parsed Command Block -->
+<div class="space-y-1.5">
+<div class="text-label-md font-label-md text-on-surface-variant">Lệnh hệ thống dự kiến thực thi (đã phân tích cây AST):</div>
+<div class="bg-on-surface text-inverse-on-surface font-mono-sm text-mono-sm rounded-lg p-3 overflow-x-auto leading-relaxed">
+<code>cargo test -p rago-security -- --nocapture &amp;&amp; git diff --stat configs/policy.gov-vn.toml</code>
+</div>
+</div>
+<!-- Sandbox Parameters -->
+<div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-label-md font-label-md text-on-surface-variant">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary-container">folder_managed</span>
+<span>Thư mục gốc: <span class="font-mono-xs text-mono-xs text-on-surface">/workspace/rago-sdk</span> <span class="text-primary-container font-medium">(Hợp lệ)</span></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-on-surface-variant">wifi_off</span>
+<span>Mạng: <span class="text-on-surface font-medium">Đã khóa (Air-Gap Sandbox)</span></span>
+</div>
+</div>
+<!-- 3. Risk Assessment Banner -->
+<div class="bg-tertiary-fixed/35 border border-tertiary-fixed-dim rounded-lg p-3 flex items-start gap-2.5" style="background-color: #FFFBEB; border-color: #FDE68A;">
+<span class="material-symbols-outlined text-tertiary text-[18px] mt-0.5 shrink-0" style="color: #D97706;">warning</span>
+<p class="text-body-sm font-body-sm text-on-tertiary-fixed-variant leading-snug">
+<span class="font-semibold">PolicyGate: Rủi ro Trung bình</span> — Lệnh thực thi shell có đọc tệp cấu hình chính sách (yêu cầu xác nhận trực tiếp theo Luật AI 134/2025).
+            </p>
+</div>
+<!-- 4. Optional Feedback Input -->
+<div>
+<textarea class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-sm font-body-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-1 focus:ring-primary-container resize-none" placeholder="Ghi chú hướng dẫn cho Agent nếu từ chối (tùy chọn)..." rows="2"></textarea>
+</div>
+</div>
+<!-- 5. Modal Footer -->
+<div class="px-5 py-3.5 border-t border-outline-variant bg-surface-container-low/50 flex items-center justify-end gap-2.5">
+<button class="px-3.5 py-2 rounded-lg border border-error/40 bg-surface-container-lowest text-error text-label-md font-label-md hover:bg-error-container/30 transition-colors" style="border-color: #E31837; color: #E31837; background-color: #FFFFFF;" type="button">
+            Từ chối
+          </button>
+<button class="px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-label-md font-label-md hover:bg-surface-container-low transition-colors" style="border-color: #DFE3EA; color: #1E293B; background-color: #FFFFFF;" type="button">
+            Luôn cho phép trong phiên
+          </button>
+<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary text-label-md font-label-md hover:bg-primary transition-colors" style="background-color: #0060AF; color: #FFFFFF;" type="button">
+            Cho phép 1 lần
+          </button>
+</div>
+</div>
+</div>
+</div>
+</body></html>

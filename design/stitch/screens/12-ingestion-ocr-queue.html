@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GovAgent Studio — Hàng đợi Nạp tài liệu &amp; Xử lý OCR</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#2e3132",
+            "surface": "#f8f9fb",
+            "primary": "#0037b0",
+            "secondary": "#712ae2",
+            "primary-fixed": "#dce1ff",
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#b7c4ff",
+            "outline-variant": "#c4c5d7",
+            "tertiary": "#7f2500",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed": "#001551",
+            "surface-dim": "#d9dadc",
+            "on-primary-container": "#cad3ff",
+            "surface-variant": "#e1e2e4",
+            "on-secondary": "#ffffff",
+            "inverse-primary": "#b7c4ff",
+            "on-primary-fixed-variant": "#0039b5",
+            "on-tertiary-fixed": "#390c00",
+            "inverse-on-surface": "#f0f1f3",
+            "on-primary": "#ffffff",
+            "surface-container-highest": "#e1e2e4",
+            "secondary-fixed": "#eaddff",
+            "surface-container": "#edeef0",
+            "on-surface": "#191c1e",
+            "on-tertiary-fixed-variant": "#832700",
+            "on-secondary-container": "#fffbff",
+            "secondary-fixed-dim": "#d2bbff",
+            "outline": "#747686",
+            "surface-bright": "#f8f9fb",
+            "error-container": "#ffdad6",
+            "surface-tint": "#2151da",
+            "background": "#f8f9fb",
+            "surface-container-high": "#e7e8ea",
+            "primary-container": "#1d4ed8",
+            "tertiary-fixed": "#ffdbcf",
+            "on-surface-variant": "#434655",
+            "on-error": "#ffffff",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "secondary-container": "#8a4cfc",
+            "tertiary-container": "#a73400",
+            "on-secondary-fixed": "#25005a",
+            "tertiary-fixed-dim": "#ffb59c",
+            "on-background": "#191c1e",
+            "surface-container-low": "#f2f4f6",
+            "on-tertiary-container": "#ffc9b7",
+            "on-tertiary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Inter"],
+            "title-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "mono-md": ["JetBrains Mono"],
+            "headline-sm": ["Inter"],
+            "mono-sm": ["JetBrains Mono"],
+            "mono-xs": ["JetBrains Mono"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "title-md": ["Inter"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "mono-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "mono-xs": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "title-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-hidden h-screen w-screen flex flex-col">
+<!-- 1. TOP COMMAND BAR (44px) -->
+<header class="bg-surface-container-lowest border-b border-outline-variant h-11 w-full flex justify-between items-center px-4 shrink-0">
+<!-- Left: Shield Logo + Brand + Breadcrumb -->
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded flex items-center justify-center shrink-0" style="background: linear-gradient(135deg, #0060AF 0%, #E31837 55%, #F5B700 100%);"><svg class="w-4 h-4 text-on-primary" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L4 5.5V11.5C4 16.55 7.41 21.24 12 22.5C16.59 21.24 20 16.55 20 11.5V5.5L12 2Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"></path><path d="M12 7.2L13.35 10.05L16.5 10.45L14.2 12.65L14.78 15.8L12 14.28L9.22 15.8L9.8 12.65L7.5 10.45L10.65 10.05L12 7.2Z" fill="#F5B700"></path></svg></div>
+<span class="font-title-md text-title-md text-on-surface font-bold tracking-tight">GovAgent Studio</span>
+</div>
+<span class="text-outline-variant">|</span>
+<nav class="flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant">
+<span>Sổ tay tri thức</span>
+<span>/</span>
+<span class="text-on-surface font-medium">Hàng đợi nạp &amp; OCR</span>
+</nav>
+</div>
+<!-- Center: Embedding Engine Status Pill -->
+<div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+<span class="font-mono-xs text-mono-xs text-on-surface">
+        Động cơ Embedding: <span class="font-semibold text-primary">RTX 3060 API</span> (Nội bộ • 18ms)
+      </span>
+</div>
+<!-- Right: Fallback Status + Settings -->
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+<span class="font-mono-xs text-mono-xs text-on-surface-variant">Dự phòng: CPU INT8 Sẵn sàng</span>
+</div>
+<button class="p-1.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1" title="Cài đặt hệ thống" type="button">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+</div>
+</header>
+<!-- MAIN WORKSPACE BODY -->
+<div class="flex flex-1 min-h-0 w-full">
+<!-- 2. LEFT SIDEBAR (240px) -->
+<aside class="w-60 h-full bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between px-3 py-4 shrink-0">
+<div class="flex flex-col gap-5">
+<!-- Primary Navigation -->
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">workspaces</span>
+<span>Không gian làm việc</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded bg-primary-fixed/40 text-primary-container font-semibold border-l-2 border-primary-container font-label-md text-label-md transition-colors duration-150" href="#" style="color: #0060AF; border-left-color: #0060AF; background-color: rgba(0, 96, 175, 0.08);">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+<span>Sổ tay tri thức</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">library_books</span>
+<span>Thư viện mẫu</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">policy</span>
+<span>Nhật ký &amp; Chính sách</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">dns</span>
+<span>Hệ thống</span>
+</a>
+</nav>
+<!-- Recent Notebooks -->
+<div class="flex flex-col gap-1.5 pt-3 border-t border-outline-variant">
+<div class="px-2.5 font-mono-xs text-mono-xs text-on-surface-variant tracking-wider">SỔ TAY GẦN ĐÂY</div>
+<a class="flex items-center gap-2 px-2.5 py-1.5 rounded bg-surface-container-low text-on-surface font-body-sm text-body-sm font-medium truncate" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container shrink-0"></span>
+<span class="truncate">Văn bản Luật AI 2025–2026</span>
+</a>
+<a class="flex items-center gap-2 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-body-sm text-body-sm truncate transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant shrink-0"></span>
+<span class="truncate">Quy chế Bảo mật &amp; Dữ liệu...</span>
+</a>
+<a class="flex items-center gap-2 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-body-sm text-body-sm truncate transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant shrink-0"></span>
+<span class="truncate">Hồ sơ Hạ tầng An ninh Mạng...</span>
+</a>
+</div>
+</div>
+<!-- Sidebar Footer -->
+<div class="pt-3 border-t border-outline-variant px-2 flex items-center justify-between">
+<span class="font-mono-xs text-mono-xs text-on-surface-variant">SQLite • SQLCipher • FTS5+Vec</span>
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">lock</span>
+</div>
+</aside>
+<!-- 3. MAIN CONTENT AREA -->
+<main class="flex-1 bg-surface p-5 overflow-y-auto flex flex-col gap-4">
+<!-- Header Row -->
+<div class="flex items-center justify-between">
+<h1 class="font-headline-sm text-headline-sm text-on-surface">
+          Hàng đợi Nạp tài liệu, OCR Dấu đỏ &amp; Lập chỉ mục
+        </h1>
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors duration-150 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1" type="button">
+<span class="material-symbols-outlined text-[16px]">pause_circle</span>
+<span>Tạm dừng hàng đợi</span>
+</button>
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors duration-150 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1" type="button">
+<span class="material-symbols-outlined text-[16px] text-error">refresh</span>
+<span>Thử lại mục lỗi (1)</span>
+</button>
+</div>
+</div>
+<!-- Upload Dropzone -->
+<section class="bg-surface-container-lowest border border-dashed border-primary-container rounded-lg px-5 py-3.5 flex flex-col gap-3">
+<div class="flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-primary-fixed/40 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">upload_file</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md text-on-surface font-medium">
+                Kéo thả tệp PDF scan dấu đỏ, DOCX, Markdown hoặc ảnh bảng biểu vào đây
+              </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">
+                Hỗ trợ xử lý cục bộ hoàn toàn, tự động che giấu dữ liệu nhạy cảm (PII) trước khi lập chỉ mục.
+              </span>
+</div>
+</div>
+<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-colors duration-150 shrink-0 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1" style="background-color: #0060AF;" type="button">
+<span class="material-symbols-outlined text-[16px]">folder_open</span>
+<span>Chọn tệp từ máy tính</span>
+</button>
+</div>
+<!-- Compact Options Row -->
+<div class="pt-2.5 border-t border-outline-variant flex items-center justify-between gap-4 flex-wrap">
+<div class="flex items-center gap-4 font-label-md text-label-md text-on-surface-variant">
+<div class="flex items-center gap-1.5">
+<span>Sổ tay đích:</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant text-on-surface font-medium">Văn bản Luật AI 2025–2026</span>
+</div>
+<span class="text-outline-variant">|</span>
+<div class="flex items-center gap-1.5">
+<span>Mức mật:</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed/60 text-tertiary font-mono-xs text-mono-xs">NỘI BỘ</span>
+</div>
+</div>
+<label class="flex items-center gap-2 cursor-pointer select-none font-label-md text-label-md text-on-surface">
+<input checked="" class="w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-container" type="checkbox"/>
+<span>Bật OCR nhận diện dấu đỏ &amp; bảng biểu tiếng Việt</span>
+</label>
+</div>
+</section>
+<!-- Engine Status Bar (3 Horizontal Cards) -->
+<section class="grid grid-cols-3 gap-4">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3.5 flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Động cơ OCR tiếng Việt</span>
+<span class="flex items-center gap-1.5 font-mono-xs text-mono-xs text-primary">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+              Đang chạy (2 luồng)
+            </span>
+</div>
+<div class="font-mono-sm text-mono-sm text-on-surface font-semibold">VietOCR / PaddleOCR Nội bộ</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3.5 flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Mô hình Vector Embedding</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed/50 text-primary font-mono-xs text-mono-xs">Ưu tiên GPU</span>
+</div>
+<div class="font-mono-sm text-mono-sm text-on-surface font-semibold">RTX 3060 API (192.168.10.25)</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Tự hạ về CPU INT8 khi mất kết nối</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3.5 flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Chỉ mục cục bộ</span>
+<span class="font-mono-xs text-mono-xs text-on-surface-variant">Sẵn sàng truy vấn</span>
+</div>
+<div class="font-mono-sm text-mono-sm text-on-surface font-semibold">SQLite FTS5 + sqlite-vec</div>
+<div class="font-label-sm text-label-sm text-primary font-medium">Đã nạp 12.480 đoạn</div>
+</div>
+</section>
+<!-- Pipeline Queue Table -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden flex-1 flex flex-col min-h-0">
+<div class="overflow-x-auto flex-1">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-low/60 font-label-md text-label-md text-on-surface-variant">
+<th class="py-2.5 px-4 font-medium">Tệp nguồn &amp; Sổ tay</th>
+<th class="py-2.5 px-4 font-medium">Giai đoạn Pipeline</th>
+<th class="py-2.5 px-4 font-medium w-44">Tiến trình</th>
+<th class="py-2.5 px-4 font-medium">Động cơ</th>
+<th class="py-2.5 px-4 font-medium text-right">Hành động</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant font-body-sm text-body-sm">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors duration-150" style="background: linear-gradient(90deg, rgba(0, 96, 175, 0.05) 0%, rgba(227, 24, 55, 0.04) 50%, rgba(245, 183, 0, 0.05) 100%); box-shadow: inset 0 0 0 1.5px rgba(0, 96, 175, 0.45);">
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-primary-container">picture_as_pdf</span>
+<div class="flex flex-col">
+<span class="font-mono-sm text-mono-sm text-on-surface font-medium">Quyet_dinh_205_UBND_Scan.pdf</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">24 trang • Dấu đỏ</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 text-on-surface">
+                  Đang chạy OCR &amp; trích bảng (trang 17/24)
+                </td>
+<td class="py-3 px-4"><div class="flex flex-col gap-1"><div class="flex items-center gap-2"><div class="flex-1 h-1.5 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full rounded-full" style="width: 72%; background: linear-gradient(90deg, #0060AF 0%, #E31837 55%, #F5B700 100%);"></div></div></div><span class="font-mono-xs text-mono-xs font-medium" style="color: #0060AF;">72% • Đang tạo vector bge-m3-vi • RTX 3060</span></div></td>
+<td class="py-3 px-4">
+<span class="font-mono-xs text-mono-xs text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant">OCR Nội bộ + RTX 3060</span>
+</td>
+<td class="py-3 px-4 text-right">
+<button class="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-sm text-label-sm transition-colors duration-150" type="button">
+                    Hủy
+                  </button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors duration-150">
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-primary-container">picture_as_pdf</span>
+<div class="flex flex-col">
+<span class="font-mono-sm text-mono-sm text-on-surface font-medium">Bao_cao_Kiem_toan_Q1_2026.pdf</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">18 trang</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 text-on-surface">
+                  Đang tách Điều/Khoản &amp; tạo Vector
+                </td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2">
+<div class="flex-1 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 45%;"></div>
+</div>
+<span class="font-mono-xs text-mono-xs text-on-surface-variant w-8 text-right">45%</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="font-mono-xs text-mono-xs text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant">CPU INT8 (Dự phòng)</span>
+</td>
+<td class="py-3 px-4 text-right">
+<button class="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-sm text-label-sm transition-colors duration-150" type="button">
+                    Hủy
+                  </button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors duration-150">
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-primary">description</span>
+<div class="flex flex-col">
+<span class="font-mono-sm text-mono-sm text-on-surface font-medium">Cong_van_118_Huong_dan.docx</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">6 trang</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary-fixed/40 text-primary font-label-sm text-label-sm font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                    Hoàn tất • 64 đoạn • 0 PII lộ
+                  </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2">
+<div class="flex-1 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 100%;"></div>
+</div>
+<span class="font-mono-xs text-mono-xs text-primary w-8 text-right">100%</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="font-mono-xs text-mono-xs text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant">RTX 3060 API</span>
+</td>
+<td class="py-3 px-4 text-right">
+<button class="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-lowest text-primary-container hover:bg-primary-fixed/30 font-label-sm text-label-sm font-medium transition-colors duration-150" type="button">
+                    Soi tài liệu
+                  </button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="bg-error-container/20 hover:bg-error-container/30 transition-colors duration-150">
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-error">error</span>
+<div class="flex flex-col">
+<span class="font-mono-sm text-mono-sm text-on-surface font-medium">Phu_luc_Bang_bieu_Mo_Scan.pdf</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">12 trang</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-medium">
+                    Lỗi đọc OCR: Ảnh quét quá mờ (&lt;150 DPI)
+                  </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2">
+<div class="flex-1 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-error rounded-full" style="width: 28%;"></div>
+</div>
+<span class="font-mono-xs text-mono-xs text-error w-8 text-right">Lỗi</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="font-mono-xs text-mono-xs text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant">OCR Nội bộ</span>
+</td>
+<td class="py-3 px-4 text-right">
+<button class="px-2.5 py-1 rounded border border-error bg-surface-container-lowest text-error hover:bg-error-container/40 font-label-sm text-label-sm font-medium transition-colors duration-150" type="button">
+                    Thử lại với tăng tương phản
+                  </button>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors duration-150">
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">picture_as_pdf</span>
+<div class="flex flex-col">
+<span class="font-mono-sm text-mono-sm text-on-surface font-medium">Nghi_quyet_45_2026.pdf</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">9 trang</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+                    Đang chờ trong hàng đợi
+                  </span>
+</td>
+<td class="py-3 px-4"><div class="flex items-center gap-2"><div class="flex-1 h-2 rounded-full overflow-hidden animate-pulse" style="background: linear-gradient(90deg, rgba(0, 96, 175, 0.14) 0%, rgba(227, 24, 55, 0.10) 45%, rgba(245, 183, 0, 0.14) 80%, rgba(255, 255, 255, 0.9) 100%); border: 1px solid rgba(0, 96, 175, 0.12);"></div><span class="font-mono-xs text-mono-xs text-on-surface-variant w-8 text-right">0%</span></div></td>
+<td class="py-3 px-4">
+<span class="font-mono-xs text-mono-xs text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant">Tự động</span>
+</td>
+<td class="py-3 px-4 text-right">
+<button class="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low font-label-sm text-label-sm transition-colors duration-150" type="button">
+                    Ưu tiên
+                  </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</body></html>

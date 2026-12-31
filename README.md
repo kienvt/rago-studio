@@ -11,14 +11,17 @@ Dự án này được tách riêng khỏi `rago-sdk` để giữ `rago-sdk` thu
 ```text
 rago-studio/
 ├── apps/
-│   └── rago-cli/                   # Coding-Agent CLI & TUI Harness (`rago`)
+│   ├── rago-cli/                   # Coding-Agent CLI & TUI Harness (`rago`)
+│   ├── rago-daemon/                # Local & Remote Rust Daemon (AG-UI 1.0 SSE + ACP v1 Bridge + HITL Hub + MaskVault)
+│   └── rago-app/                   # Flutter Desktop (1280x853) & Mobile Companion (390x844) bám sát Stitch 1:1
 ├── gateways/
 │   ├── rago-gateway-telegram/      # Telegram Bot Gateway plugin (GatewayPlugin)
 │   └── rago-gateway-zalo/          # Zalo OA Gateway plugin (GatewayPlugin)
 ├── design/
-│   └── stitch/                     # Thiết kế giao diện & motion spec của RAGO Studio (Web/Mobile)
+│   └── stitch/                     # Stitch `GovAgent-Studio-24` Design System, HTML tham chiếu & motion spec
 └── docs/
-    └── CLI_GUIDE.md                # Hướng dẫn cài đặt, cấu hình và sử dụng `rago` CLI/TUI
+    ├── CLI_GUIDE.md                # Hướng dẫn cài đặt, cấu hình và sử dụng `rago` CLI/TUI
+    └── DESKTOP_MOBILE_PLAN.md      # Kế hoạch kỹ thuật & lộ trình 4 Phase cho Desktop + Mobile (tích hợp ACP)
 ```
 
 ---
@@ -57,9 +60,21 @@ Các connector bên ngoài implement `rago_gateway_sdk::GatewayPlugin` mà khôn
 
 ---
 
-## 3. RAGO Studio UI Design (`design/stitch/`)
+## 3. RAGO Studio Desktop & Mobile (`apps/rago-daemon`, `apps/rago-app`, `design/stitch/`)
 
-Lưu trữ đặc tả thiết kế giao diện (`DESIGN.md`, `SITE.md`, `motion-preview.html`) cho ứng dụng Web/Desktop & Mobile Companion của RAGO Studio kết nối với `rago-server` qua giao thức **AG-UI 1.0 SSE** và REST API.
+Ứng dụng Desktop (macOS/Windows/Linux, tối ưu `1280×853` Surface Go 2) và Mobile Companion (`390×844` Android/iOS) bám sát 1:1 Stitch project **`GovAgent-Studio-24`**, kết hợp giữa Native Rago Agents và External ACP Agents (`agy acp`, `claude-agent-acp`, `pi-acp`) qua **AG-UI 1.0 SSE**.
+
+```bash
+# 1. Khởi chạy Local Rust Daemon (AG-UI 1.0 + ACP Bridge + HITL Hub + MaskVault):
+cargo run -p rago-daemon -- --bind 127.0.0.1:8787 --no-auth
+
+# 2. Khởi tạo platform runners & chạy Flutter Desktop/Mobile (yêu cầu Flutter SDK):
+cd apps/rago-app
+flutter create --platforms=macos,windows,linux,android,ios .
+flutter pub get && flutter test && flutter run -d macos
+```
+
+Xem chi tiết kiến trúc và lộ trình 4 Phase tại [docs/DESKTOP_MOBILE_PLAN.md](docs/DESKTOP_MOBILE_PLAN.md).
 
 ---
 

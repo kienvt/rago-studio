@@ -4,9 +4,9 @@
 - **Product Name:** GovAgent Studio (hoặc tên nội bộ dự án)
 - **Purpose:** Ultra-lightweight, privacy-first AI Agent Workspace for government/enterprise teams. Connects to local/remote CLI agents via ACP (`agy`, `pi`, `claude`), queries a local NotebookLM-style knowledge base via MCP (SQLite FTS5 + vector), and enforces real-time PII masking & Human-in-the-Loop (HITL) security approvals.
 - **Target Devices:**
-  - **Desktop / Tablet (Primary):** Surface Go 2 (10.5" 3:2 aspect ratio, 1920x1280 @ 150% scaling -> compact desktop viewport ~1280x853px), Windows & Linux.
+  - **Desktop / Tablet (Primary):** Surface Go 2 (10.5" 3:2 aspect ratio, 1920x1280 @ 150% scaling -> compact desktop viewport ~1280x853px), macOS, Windows & Linux.
   - **Mobile (Companion):** Android & iOS (390x844px portrait).
-- **UI Framework Target:** Flutter (Impeller/Skia) — clean vector surfaces, minimal heavy blur/glassmorphism to preserve battery and RAM on low-power CPUs.
+- **UI Framework Target:** Flutter (Impeller/Skia) kết nối `apps/rago-daemon` qua **AG-UI 1.0 SSE + REST** — clean vector surfaces, minimal heavy blur/glassmorphism to preserve battery and RAM on low-power CPUs (`lowPowerMode` toggle).
 
 ---
 

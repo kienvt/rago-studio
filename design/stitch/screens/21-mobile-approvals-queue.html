@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>21-mobile-approvals-queue — Hàng đợi Phê duyệt HITL Di động</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#edeef0",
+            "primary-fixed": "#dce1ff",
+            "on-surface": "#191c1e",
+            "surface-tint": "#2151da",
+            "surface": "#f8f9fb",
+            "tertiary": "#7f2500",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#434655",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#25005a",
+            "on-tertiary-container": "#ffc9b7",
+            "on-background": "#191c1e",
+            "on-primary-container": "#cad3ff",
+            "on-primary-fixed": "#001551",
+            "on-error-container": "#93000a",
+            "secondary-fixed": "#eaddff",
+            "tertiary-fixed-dim": "#ffb59c",
+            "secondary-container": "#8a4cfc",
+            "surface-container-highest": "#e1e2e4",
+            "secondary-fixed-dim": "#d2bbff",
+            "inverse-surface": "#2e3132",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed-variant": "#832700",
+            "tertiary-container": "#a73400",
+            "secondary": "#712ae2",
+            "on-secondary-container": "#fffbff",
+            "surface-bright": "#f8f9fb",
+            "on-tertiary-fixed": "#390c00",
+            "on-primary-fixed-variant": "#0039b5",
+            "background": "#f8f9fb",
+            "surface-variant": "#e1e2e4",
+            "outline-variant": "#c4c5d7",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#b7c4ff",
+            "inverse-primary": "#b7c4ff",
+            "primary": "#0037b0",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "tertiary-fixed": "#ffdbcf",
+            "surface-container-low": "#f2f4f6",
+            "primary-container": "#1d4ed8",
+            "surface-container-lowest": "#ffffff",
+            "error-container": "#ffdad6",
+            "outline": "#747686",
+            "surface-dim": "#d9dadc",
+            "inverse-on-surface": "#f0f1f3",
+            "surface-container-high": "#e7e8ea"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "mono-xs": ["JetBrains Mono"],
+            "title-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "mono-sm": ["JetBrains Mono"],
+            "label-md": ["Inter"],
+            "mono-md": ["JetBrains Mono"],
+            "label-sm": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "mono-xs": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "mono-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "title-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>@keyframes civicGlowPulse { 0%, 100% { box-shadow: 0 0 8px rgba(0, 96, 175, 0.16), 0 0 14px rgba(227, 24, 55, 0.10); } 50% { box-shadow: 0 0 14px rgba(227, 24, 55, 0.20), 0 0 20px rgba(245, 183, 0, 0.16); } } .civic-glow-card { border: 1.5px solid transparent !important; background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(135deg, rgba(0, 96, 175, 0.55), rgba(227, 24, 55, 0.50), rgba(245, 183, 0, 0.55)); background-origin: border-box; background-clip: padding-box, border-box; animation: civicGlowPulse 3.6s ease-in-out infinite; }</style></head>
+<body class="bg-surface-container-high min-h-screen flex justify-center items-start sm:py-space-md">
+<div class="w-full max-w-[390px] min-h-[844px] bg-surface text-on-surface flex flex-col relative border-x border-outline-variant">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 docked full-width h-[52px] bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-none">
+<div class="flex justify-between items-center w-full px-space-md h-[52px]">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="shield" style="font-variation-settings: 'FILL' 1;">shield</span>
+<span class="text-title-md font-title-md font-bold tracking-tight text-on-surface dark:text-inverse-on-surface">GovAgent Studio</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<div class="flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-surface-container-low border border-outline-variant">
+<span class="w-2 h-2 rounded-full bg-primary-container inline-block"></span>
+<span class="font-mono-xs text-mono-xs text-on-surface-variant">Máy chủ • Tailscale</span>
+</div>
+<button aria-label="Cài đặt" class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-primary-container focus:ring-offset-1" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-space-md pt-space-md pb-[84px] flex flex-col gap-space-md overflow-y-auto">
+<!-- Page Header -->
+<div class="flex items-center justify-between">
+<div>
+<h1 class="font-title-lg text-title-lg text-on-surface">Phê duyệt Bảo mật</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Hàng đợi kiểm soát HITL từ máy trạm</p>
+</div>
+<span class="font-mono-xs text-mono-xs px-space-sm py-1 rounded bg-surface-container-low border border-outline-variant text-on-surface-variant">
+          LIVE
+        </span>
+</div>
+<!-- Status Filter Chips -->
+<div aria-label="Lọc trạng thái phê duyệt" class="flex items-center gap-space-sm overflow-x-auto pb-0.5" role="tablist">
+<button class="filter-chip px-3 py-1.5 rounded-full bg-primary-container text-on-primary font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all duration-150" data-filter="pending" style="background-color: #0060AF; color: #FFFFFF;" type="button">
+          Đang chờ (2)
+        </button>
+<button class="filter-chip px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-filter="approved" type="button">
+          Đã duyệt (14)
+        </button>
+<button class="filter-chip px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md whitespace-nowrap hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-filter="rejected" type="button">
+          Đã từ chối (3)
+        </button>
+</div>
+<!-- Approval Cards List -->
+<section aria-label="Danh sách yêu cầu phê duyệt" class="flex flex-col gap-space-md">
+<!-- Card 1: Shell Command Execution (High Priority) -->
+<article class="approval-card bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col gap-3 civic-glow-card">
+<!-- Card Header -->
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background: linear-gradient(135deg, rgba(0,96,175,0.12), rgba(227,24,55,0.12), rgba(245,183,0,0.16));"><svg fill="none" height="18" viewbox="0 0 24 24" width="18" xmlns="http://www.w3.org/2000/svg"><defs><lineargradient gradientunits="userSpaceOnUse" id="shieldStarGrad" x1="2" x2="22" y1="2" y2="22"><stop offset="0%" stop-color="#0060AF"></stop><stop offset="52%" stop-color="#E31837"></stop><stop offset="100%" stop-color="#F5B700"></stop></lineargradient></defs><path d="M12 2L4 5.5V11.5C4 16.55 7.41 21.24 12 22.5C16.59 21.24 20 16.55 20 11.5V5.5L12 2Z" fill="url(#shieldStarGrad)"></path><path d="M12 7.2L13.18 9.6L15.83 9.98L13.91 11.85L14.36 14.49L12 13.24L9.64 14.49L10.09 11.85L8.17 9.98L10.82 9.6L12 7.2Z" fill="#FFFFFF"></path></svg></div>
+<h2 class="font-title-md text-title-md text-on-surface leading-snug">
+                Yêu cầu chạy lệnh <span class="font-mono-sm text-mono-sm text-on-surface-variant font-normal">(terminal/create)</span>
+</h2>
+</div>
+<span class="font-label-sm text-label-sm text-outline whitespace-nowrap shrink-0 mt-0.5">28 giây trước</span>
+</div>
+<!-- Metadata Sub-row -->
+<div class="flex flex-wrap items-center gap-1.5 font-mono-xs text-mono-xs text-on-surface-variant">
+<span class="font-medium text-on-surface">pi-acp</span>
+<span>•</span>
+<span>Surface Go 2</span>
+<span>•</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-tertiary font-mono-xs text-mono-xs">
+              Rủi ro Trung bình
+            </span>
+</div>
+<!-- Code Block -->
+<div class="bg-inverse-surface text-inverse-on-surface rounded-md p-3 font-mono-sm text-mono-sm overflow-x-auto border border-outline-variant">
+<code>rg -n "CCCD" /srv/projects/csdl-qg/exports/</code>
+</div>
+<!-- PolicyGate Alert Banner -->
+<div class="bg-tertiary-fixed/50 border border-tertiary-fixed-dim rounded-md px-3 py-2 flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-tertiary text-[16px] mt-0.5 shrink-0" data-icon="warning">warning</span>
+<p class="font-body-sm text-body-sm text-tertiary">
+<span class="font-semibold">PolicyGate:</span> Lệnh truy cập thư mục xuất dữ liệu hạn chế.
+            </p>
+</div>
+<!-- Action Buttons 50/50 -->
+<div class="grid grid-cols-2 gap-space-sm pt-1">
+<button class="w-full py-2 px-3 rounded-lg bg-surface-container-lowest border border-error text-error font-label-md text-label-md hover:bg-error-container/40 active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-error focus:ring-offset-1" onclick="handleDecision(this, 'rejected')" style="border-color: #E31837; color: #E31837;" type="button">
+              Từ chối
+            </button>
+<button class="w-full py-2 px-3 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-primary-container focus:ring-offset-1" onclick="handleDecision(this, 'approved')" style="background-color: #0060AF; color: #FFFFFF;" type="button">
+              Cho phép 1 lần
+            </button>
+</div>
+</article>
+<!-- Card 2: File Write Request -->
+<article class="approval-card bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col gap-3">
+<!-- Card Header -->
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded-lg bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container text-[18px]" data-icon="shield" style="font-variation-settings: 'FILL' 1;">shield</span>
+</div>
+<h2 class="font-title-md text-title-md text-on-surface leading-snug">
+                Yêu cầu ghi tệp <span class="font-mono-sm text-mono-sm text-on-surface-variant font-normal">(fs/write_text_file)</span>
+</h2>
+</div>
+<span class="font-label-sm text-label-sm text-outline whitespace-nowrap shrink-0 mt-0.5">2 phút trước</span>
+</div>
+<!-- Metadata Sub-row -->
+<div class="flex flex-wrap items-center gap-1.5 font-mono-xs text-mono-xs text-on-surface-variant">
+<span class="font-medium text-on-surface">agy acp</span>
+<span>•</span>
+<span>Surface Go 2</span>
+<span>•</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-mono-xs text-mono-xs">
+              Trong vùng dự án
+            </span>
+</div>
+<!-- Diff Summary Block -->
+<div class="bg-surface-container-low border border-outline-variant rounded-md p-3 flex flex-col gap-1.5">
+<div class="font-mono-sm text-mono-sm text-on-surface flex items-center justify-between gap-space-sm flex-wrap">
+<span>docs/bao_cao_tuan_12.md</span>
+<span class="text-on-surface-variant">(+18 / -3 dòng)</span>
+</div>
+<a class="font-label-md text-label-md text-primary-container hover:underline inline-flex items-center gap-0.5 w-fit" href="#diff-detail">
+<span>Xem chi tiết đối chiếu</span>
+<span class="material-symbols-outlined text-[16px]" data-icon="chevron_right">chevron_right</span>
+</a>
+</div>
+<!-- Action Buttons 50/50 -->
+<div class="grid grid-cols-2 gap-space-sm pt-1">
+<button class="w-full py-2 px-3 rounded-lg bg-surface-container-lowest border border-error text-error font-label-md text-label-md hover:bg-error-container/40 active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-error focus:ring-offset-1" onclick="handleDecision(this, 'rejected')" style="border-color: #E31837; color: #E31837;" type="button">
+              Từ chối
+            </button>
+<button class="w-full py-2 px-3 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-primary-container focus:ring-offset-1" onclick="handleDecision(this, 'approved')" style="background-color: #0060AF; color: #FFFFFF;" type="button">
+              Cho phép 1 lần
+            </button>
+</div>
+</article>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Điều hướng chính" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 flex justify-around items-center h-[64px] px-space-sm bg-surface-container-lowest dark:bg-inverse-surface border-t border-outline-variant dark:border-outline shadow-none">
+<!-- Tab 1: Trò chuyện -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-space-md py-space-xs hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-primary-container focus:ring-offset-1 rounded-lg" href="#chat">
+<span class="material-symbols-outlined text-[22px]" data-icon="chat_bubble">chat_bubble</span>
+<span class="text-label-sm font-label-sm mt-0.5">Trò chuyện</span>
+</a>
+<!-- Tab 2: Sổ tay -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-space-md py-space-xs hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-primary-container focus:ring-offset-1 rounded-lg" href="#notebook">
+<span class="material-symbols-outlined text-[22px]" data-icon="menu_book">menu_book</span>
+<span class="text-label-sm font-label-sm mt-0.5">Sổ tay</span>
+</a>
+<!-- Tab 3: Phê duyệt (Active) -->
+<a aria-current="page" class="relative flex flex-col items-center justify-center bg-primary-fixed dark:bg-primary-container text-primary dark:text-on-primary-container rounded-lg px-space-md py-space-xs active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-primary-container focus:ring-offset-1" href="#approvals" style="color: #0060AF; background-color: rgba(0, 96, 175, 0.10);">
+<div class="relative">
+<span class="material-symbols-outlined text-[22px]" data-icon="fact_check" style="font-variation-settings: 'FILL' 1;">fact_check</span>
+<span class="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-error text-on-error font-mono-xs text-[10px] leading-[16px] text-center font-semibold" id="nav-badge-count" style="background-color: #E31837; color: #FFFFFF;">
+            2
+          </span>
+</div>
+<span class="text-label-sm font-label-sm mt-0.5">Phê duyệt</span>
+</a>
+</nav>
+</div>
+<script>
+    function handleDecision(btn, decision) {
+      const card = btn.closest('.approval-card');
+      const actionsRow = btn.parentElement;
+      if (!card || !actionsRow) return;
+
+      if (decision === 'approved') {
+        actionsRow.innerHTML = `
+          <div class="col-span-2 py-2 px-3 rounded-lg bg-primary-fixed text-primary font-label-md text-label-md text-center">
+            Đã cho phép thực thi 1 lần
+          </div>
+        `;
+      } else {
+        actionsRow.innerHTML = `
+          <div class="col-span-2 py-2 px-3 rounded-lg bg-error-container text-on-error-container font-label-md text-label-md text-center">
+            Đã từ chối yêu cầu
+          </div>
+        `;
+      }
+    }
+
+    document.querySelectorAll('.filter-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.filter-chip').forEach((c) => {
+          c.classList.remove('bg-primary-container', 'text-on-primary');
+          c.classList.add('bg-surface-container-lowest', 'border', 'border-outline-variant', 'text-on-surface-variant');
+        });
+        chip.classList.remove('bg-surface-container-lowest', 'border', 'border-outline-variant', 'text-on-surface-variant');
+        chip.classList.add('bg-primary-container', 'text-on-primary');
+      });
+    });
+  </script>
+</body></html>

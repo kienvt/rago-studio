@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GovAgent Studio — Mở khóa Kho mã hóa cục bộ</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#0039b5",
+            "surface-bright": "#f8f9fb",
+            "on-surface-variant": "#434655",
+            "on-tertiary-fixed": "#390c00",
+            "tertiary": "#7f2500",
+            "outline-variant": "#c4c5d7",
+            "on-background": "#191c1e",
+            "on-primary-container": "#cad3ff",
+            "on-tertiary": "#ffffff",
+            "on-secondary-fixed": "#25005a",
+            "background": "#f8f9fb",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#ffdbcf",
+            "on-tertiary-container": "#ffc9b7",
+            "surface-container-highest": "#e1e2e4",
+            "on-secondary-container": "#fffbff",
+            "primary-fixed-dim": "#b7c4ff",
+            "inverse-primary": "#b7c4ff",
+            "on-tertiary-fixed-variant": "#832700",
+            "on-error": "#ffffff",
+            "secondary-container": "#8a4cfc",
+            "surface-tint": "#2151da",
+            "surface-variant": "#e1e2e4",
+            "outline": "#747686",
+            "on-primary-fixed": "#001551",
+            "error": "#ba1a1a",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "surface-dim": "#d9dadc",
+            "primary": "#0037b0",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e7e8ea",
+            "on-surface": "#191c1e",
+            "inverse-surface": "#2e3132",
+            "surface-container-lowest": "#ffffff",
+            "surface": "#f8f9fb",
+            "error-container": "#ffdad6",
+            "secondary-fixed-dim": "#d2bbff",
+            "surface-container": "#edeef0",
+            "primary-fixed": "#dce1ff",
+            "secondary": "#712ae2",
+            "surface-container-low": "#f2f4f6",
+            "tertiary-fixed-dim": "#ffb59c",
+            "primary-container": "#1d4ed8",
+            "tertiary-container": "#a73400",
+            "inverse-on-surface": "#f0f1f3",
+            "secondary-fixed": "#eaddff",
+            "on-secondary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "mono-sm": ["JetBrains Mono"],
+            "title-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "mono-xs": ["JetBrains Mono"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "mono-md": ["JetBrains Mono"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "mono-xs": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "mono-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col" style="background-color: #F7F8FA;">
+<!-- Top Compact Header (44px) -->
+<header class="h-11 w-full bg-surface-container-lowest border-b border-outline-variant px-4 flex items-center justify-between shrink-0">
+<!-- Left: Brand -->
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded flex items-center justify-center bg-primary-fixed text-primary-container" style="background-color: rgba(0, 96, 175, 0.08);"><svg class="w-4 h-4" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><defs><lineargradient gradientunits="userSpaceOnUse" id="hdr-shield-grad" x1="2" x2="22" y1="2" y2="22"><stop offset="0%" stop-color="#0060AF"></stop><stop offset="55%" stop-color="#E31837"></stop><stop offset="100%" stop-color="#F5B700"></stop></lineargradient></defs><path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="url(#hdr-shield-grad)"></path><path d="M12 7.2L13.35 10.1L16.5 10.5L14.2 12.65L14.8 15.8L12 14.25L9.2 15.8L9.8 12.65L7.5 10.5L10.65 10.1L12 7.2Z" fill="#FFFFFF"></path></svg></div>
+<span class="font-title-md text-title-md text-on-surface tracking-tight">GovAgent Studio</span>
+</div>
+<!-- Center: 3-Step Progress -->
+<nav aria-label="Tiến trình thiết lập" class="hidden md:flex items-center gap-3">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-label-md text-label-md">
+<span class="text-primary-container font-semibold" style="color: #0060AF;">✓</span>
+<span>1. Môi trường &amp; Agent</span>
+</div>
+<span class="text-outline-variant font-label-md text-label-md">|</span>
+<div class="flex items-center gap-1.5 text-primary-container font-label-md text-label-md font-semibold border-b-2 border-primary-container py-2.5" style="color: #0060AF; border-color: #0060AF;">
+<span>2. Mở khóa Kho mã hóa</span>
+</div>
+<span class="text-outline-variant font-label-md text-label-md">|</span>
+<div class="flex items-center gap-1.5 text-outline font-label-md text-label-md">
+<span>3. Chọn Không gian làm việc</span>
+</div>
+</nav>
+<!-- Right: Mode Badge -->
+<div class="flex items-center">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed/60 border border-outline-variant text-primary font-label-sm text-label-sm" style="background-color: rgba(0, 96, 175, 0.08); border-color: #DFE3EA; color: #0060AF;">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container" style="background-color: #0060AF;"></span>
+        Chế độ: Lai an toàn (Hybrid)
+      </span>
+</div>
+</header>
+<!-- Main Centered Canvas -->
+<main class="flex-1 flex flex-col items-center justify-center px-4 py-6">
+<!-- Central Unlock Card (480px) -->
+<section class="w-full max-w-[480px] bg-surface-container-lowest border border-outline-variant rounded-lg p-[28px]" style="background-color: #FFFFFF; border-color: #DFE3EA;">
+<!-- Card Header -->
+<div class="flex flex-col items-center text-center mb-5">
+<div class="w-11 h-11 rounded-full bg-primary-fixed/70 border border-primary-fixed-dim flex items-center justify-center text-primary-container mb-3" style="background: radial-gradient(circle, rgba(0,96,175,0.14) 0%, rgba(227,24,55,0.10) 50%, rgba(245,183,0,0.12) 100%); border-color: rgba(0,96,175,0.22); box-shadow: 0 0 18px rgba(0,96,175,0.12), 0 0 28px rgba(227,24,55,0.08); animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;"><svg class="w-6 h-6" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><defs><lineargradient gradientunits="userSpaceOnUse" id="main-shield-grad" x1="2" x2="22" y1="2" y2="22"><stop offset="0%" stop-color="#0060AF"></stop><stop offset="55%" stop-color="#E31837"></stop><stop offset="100%" stop-color="#F5B700"></stop></lineargradient></defs><path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="url(#main-shield-grad)"></path><path d="M12 7.2L13.35 10.1L16.5 10.5L14.2 12.65L14.8 15.8L12 14.25L9.2 15.8L9.8 12.65L7.5 10.5L10.65 10.1L12 7.2Z" fill="#FFFFFF"></path></svg></div>
+<h1 class="font-headline-sm text-headline-sm text-on-surface mb-1.5">Mở khóa Kho dữ liệu mã hóa</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Dữ liệu phiên làm việc, sổ tay tri thức và nhật ký kiểm toán được bảo vệ bởi <span class="font-mono-sm text-mono-sm text-on-surface">SQLCipher (AES-256-GCM)</span>.
+        </p>
+</div>
+<!-- Vault File Info Box -->
+<div class="bg-surface border border-outline-variant rounded-[6px] p-3 mb-5 space-y-1.5 font-mono-sm text-mono-sm text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[15px] text-outline">folder_open</span>
+<span>Đường dẫn kho: <span class="text-on-surface">~/.govagent/vault.db</span></span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[15px] text-outline">lock</span>
+<span>Trạng thái: <span class="text-on-surface">Đang khóa</span> • Lần mở gần nhất: Hôm nay, 08:15</span>
+</div>
+</div>
+<!-- Segmented Tab -->
+<div class="grid grid-cols-2 p-1 bg-surface-container-low border border-outline-variant rounded-lg mb-5" role="tablist">
+<button aria-selected="true" class="py-1.5 px-3 rounded-[6px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1" id="tab-password" role="tab" type="button">
+          Mật khẩu chính / Mã PIN
+        </button>
+<button aria-selected="false" class="py-1.5 px-3 rounded-[6px] border border-transparent text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1" id="tab-fido" role="tab" type="button">
+          Khóa cứng FIDO2 / YubiKey
+        </button>
+</div>
+<!-- Password Form Panel -->
+<form class="space-y-4" id="unlock-form" onsubmit="event.preventDefault(); handleUnlock();">
+<div class="space-y-3" id="password-panel">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="vault-password">
+              Mật khẩu giải mã kho
+            </label>
+<div class="relative">
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-[10px] py-2.5 pl-3.5 pr-10 font-mono-md text-mono-md text-on-surface placeholder-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors duration-150" id="vault-password" placeholder="Nhập mật khẩu chính..." style="border-color: transparent; background-image: linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(90deg, #0060AF, #E31837, #F5B700); background-origin: border-box; background-clip: padding-box, border-box; box-shadow: 0 0 0 1px rgba(0,96,175,0.12), 0 2px 8px rgba(0,96,175,0.08);" type="password" value="••••••••••••••"/>
+<button aria-label="Hiện hoặc ẩn mật khẩu" class="absolute inset-y-0 right-0 px-3 flex items-center text-outline hover:text-on-surface transition-colors" id="toggle-visibility" type="button">
+<span class="material-symbols-outlined text-[18px]" id="eye-icon">visibility</span>
+</button>
+</div>
+</div>
+<label class="flex items-center gap-2 cursor-pointer select-none">
+<input checked="" class="w-4 h-4 rounded border-outline-variant text-primary-container focus:ring-primary-container focus:ring-offset-1" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Tự động khóa kho sau 15 phút không thao tác</span>
+</label>
+</div>
+<!-- FIDO2 Panel (Hidden by default) -->
+<div class="hidden bg-surface border border-outline-variant rounded-lg p-4 text-center space-y-2" id="fido-panel">
+<span class="material-symbols-outlined text-[28px] text-primary-container">usb</span>
+<p class="font-title-md text-title-md text-on-surface">Chờ kết nối khóa cứng FIDO2 / YubiKey</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Cắm khóa bảo mật vào cổng USB và chạm vào cảm biến để xác thực.</p>
+</div>
+<!-- Primary Action -->
+<button class="w-full py-2.5 px-4 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1" id="unlock-btn" style="background-color: #0060AF; color: #FFFFFF;" type="submit">
+<span class="material-symbols-outlined text-[18px]">lock_open</span>
+<span>Mở khóa &amp; Khởi động lõi bảo mật</span>
+</button>
+<!-- Secondary Action -->
+<button class="w-full py-2.5 px-4 rounded-lg bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1" id="fido-btn" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" style="color: #0060AF;">key</span>
+<span>Xác thực bằng Khóa cứng bảo mật (FIDO2 / YubiKey)</span>
+</button>
+</form>
+<!-- Zero-Retention & Memory Safety Notice -->
+<div class="mt-5 bg-secondary-fixed/50 border border-secondary-fixed-dim rounded-lg p-3.5" style="background-color: rgba(0, 96, 175, 0.04); border-color: rgba(0, 96, 175, 0.22);">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-secondary shrink-0 mt-0.5" style="color: #E31837;">memory</span>
+<div>
+<h2 class="font-label-md text-label-md font-semibold text-on-secondary-fixed mb-0.5" style="color: #0060AF;">
+              Cam kết Không lưu giữ khóa (Zero-Retention)
+            </h2>
+<p class="font-body-sm text-body-sm text-on-secondary-fixed-variant" style="color: #434655;">
+              Khóa giải mã và bảng ánh xạ Kho PII chỉ tồn tại tạm thời trên <span class="font-mono-sm text-mono-sm">RAM</span> (bảo vệ bằng <span class="font-mono-sm text-mono-sm">zeroize</span>) và tự động xóa sạch ngay khi đóng ứng dụng hoặc khóa màn hình.
+            </p>
+</div>
+</div>
+</div>
+</section>
+<!-- Footer Links -->
+<footer class="mt-4 flex items-center justify-center gap-3 font-label-md text-label-md text-on-surface-variant">
+<a class="hover:text-on-surface transition-colors" href="#">← Quay lại Bước 1</a>
+<span class="text-outline-variant">|</span>
+<a class="hover:text-primary-container transition-colors" href="#">Khôi phục bằng Mã dự phòng (Recovery Key)</a>
+</footer>
+</main>
+<script>
+    const tabPassword = document.getElementById('tab-password');
+    const tabFido = document.getElementById('tab-fido');
+    const passwordPanel = document.getElementById('password-panel');
+    const fidoPanel = document.getElementById('fido-panel');
+    const toggleVis = document.getElementById('toggle-visibility');
+    const passwordInput = document.getElementById('vault-password');
+    const eyeIcon = document.getElementById('eye-icon');
+    const unlockBtn = document.getElementById('unlock-btn');
+    const fidoBtn = document.getElementById('fido-btn');
+
+    function setActiveTab(mode) {
+      if (mode === 'password') {
+        tabPassword.setAttribute('aria-selected', 'true');
+        tabFido.setAttribute('aria-selected', 'false');
+        tabPassword.className = 'py-1.5 px-3 rounded-[6px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1';
+        tabFido.className = 'py-1.5 px-3 rounded-[6px] border border-transparent text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1';
+        passwordPanel.classList.remove('hidden');
+        fidoPanel.classList.add('hidden');
+      } else {
+        tabFido.setAttribute('aria-selected', 'true');
+        tabPassword.setAttribute('aria-selected', 'false');
+        tabFido.className = 'py-1.5 px-3 rounded-[6px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1';
+        tabPassword.className = 'py-1.5 px-3 rounded-[6px] border border-transparent text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-1';
+        fidoPanel.classList.remove('hidden');
+        passwordPanel.classList.add('hidden');
+      }
+    }
+
+    tabPassword.addEventListener('click', () => setActiveTab('password'));
+    tabFido.addEventListener('click', () => setActiveTab('fido'));
+    fidoBtn.addEventListener('click', () => setActiveTab('fido'));
+
+    toggleVis.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      eyeIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+    });
+
+    function handleUnlock() {
+      const originalHTML = unlockBtn.innerHTML;
+      unlockBtn.disabled = true;
+      unlockBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>Đang giải mã SQLCipher...</span>';
+      setTimeout(() => {
+        unlockBtn.disabled = false;
+        unlockBtn.innerHTML = originalHTML;
+      }, 1200);
+    }
+  </script>
+</body></html>

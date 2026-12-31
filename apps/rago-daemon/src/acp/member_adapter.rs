@@ -233,7 +233,7 @@ impl AcpClientHost for StudioAcpHost {
             created_at: Utc::now(),
         };
 
-        let action_key = format!("acp:{}:{tool_name}", self.agent_id);
+        let action_key = format!("acp:{}:*", self.agent_id);
         let res = self
             .approvals
             .request_and_wait(item, &action_key, self.approval_timeout)
@@ -244,6 +244,13 @@ impl AcpClientHost for StudioAcpHost {
                 let option_id = res
                     .selected_option_id
                     .or_else(|| pick_option_id(&options, "allow_once"))
+                    .or_else(|| pick_option_id(&options, "allow_always"))
+                    .or_else(|| {
+                        options
+                            .iter()
+                            .find(|o| !o.kind.to_lowercase().contains("reject"))
+                            .map(|o| o.option_id.clone())
+                    })
                     .unwrap_or_else(|| "allow_once".to_string());
                 AcpHostPermissionDecision::Selected {
                     option_id,
@@ -251,17 +258,29 @@ impl AcpClientHost for StudioAcpHost {
                 }
             }
             StudioApprovalDecision::AllowSession => {
+                // Agents like `agy acp` only advertise `allow_once` (`optionId: "allow"`)
+                // and `reject_once` (`optionId: "deny"`), so fall back to `allow_once`
+                // while `PendingApprovalHub` caches the session-wide allow locally!
                 let option_id = res
                     .selected_option_id
                     .or_else(|| pick_option_id(&options, "allow_always"))
-                    .unwrap_or_else(|| "allow_always".to_string());
+                    .or_else(|| pick_option_id(&options, "allow_once"))
+                    .or_else(|| {
+                        options
+                            .iter()
+                            .find(|o| !o.kind.to_lowercase().contains("reject"))
+                            .map(|o| o.option_id.clone())
+                    })
+                    .unwrap_or_else(|| "allow_once".to_string());
                 AcpHostPermissionDecision::Selected {
                     option_id,
                     legacy_outcome: "allow_always".to_string(),
                 }
             }
             StudioApprovalDecision::Deny => {
-                if let Some(reject_id) = pick_option_id(&options, "reject_once") {
+                if let Some(reject_id) = pick_option_id(&options, "reject_once")
+                    .or_else(|| pick_option_id(&options, "reject_always"))
+                {
                     AcpHostPermissionDecision::Selected {
                         option_id: reject_id,
                         legacy_outcome: "reject_once".to_string(),
@@ -878,5 +897,99 @@ impl Member for AcpMemberAdapter {
         })
         .boxed();
         Ok(stream)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::acp::protocol::AcpPermissionOption;
+
+    #[tokio::test]
+    async fn allow_session_falls_back_to_allow_once_option_id_for_agy_and_caches_session() {
+        let tmp = tempfile::tempdir().unwrap();
+        let approvals = PendingApprovalHub::new();
+        let host = StudioAcpHost::new(
+            "agy",
+            "sess_test_1",
+            tmp.path().to_path_buf(),
+            approvals.clone(),
+        )
+        .unwrap()
+        .with_approval_timeout(Duration::from_secs(5));
+
+        let agy_options = vec![
+            AcpPermissionOption {
+                option_id: "allow".to_string(),
+                name: "Allow".to_string(),
+                kind: "allow_once".to_string(),
+            },
+            AcpPermissionOption {
+                option_id: "deny".to_string(),
+                name: "Deny".to_string(),
+                kind: "reject_once".to_string(),
+            },
+        ];
+
+        let req1 = AcpRequestPermissionParams {
+            session_id: "s1".to_string(),
+            tool_call: None,
+            options: agy_options.clone(),
+            tool_call_id: Some("call_1".to_string()),
+            tool_name: Some("find . -maxdepth 2".to_string()),
+            summary: Some("List dirs".to_string()),
+            arguments: serde_json::Value::Null,
+        };
+
+        // Approve #1 with AllowSession (simulating clicking "Luôn cho phép trong phiên")
+        let approvals_bg = approvals.clone();
+        tokio::spawn(async move {
+            loop {
+                let pending = approvals_bg.list_pending().await;
+                if let Some(first) = pending.first() {
+                    approvals_bg
+                        .decide(
+                            &first.id,
+                            StudioApprovalDecision::AllowSession,
+                            None,
+                            None,
+                            "desktop",
+                        )
+                        .await;
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        });
+
+        let dec1 = host.request_permission(&req1).await;
+        match dec1 {
+            AcpHostPermissionDecision::Selected { option_id, .. } => {
+                assert_eq!(option_id, "allow");
+            }
+            other => panic!("expected Selected(allow), got {other:?}"),
+        }
+
+        // Request #2 with a DIFFERENT command in the SAME session must auto-approve
+        // immediately without blocking, still returning valid optionId `"allow"`!
+        let req2 = AcpRequestPermissionParams {
+            session_id: "s1".to_string(),
+            tool_call: None,
+            options: agy_options,
+            tool_call_id: Some("call_2".to_string()),
+            tool_name: Some("ls -la apps/".to_string()),
+            summary: Some("List apps".to_string()),
+            arguments: serde_json::Value::Null,
+        };
+
+        let dec2 = tokio::time::timeout(Duration::from_millis(500), host.request_permission(&req2))
+            .await
+            .expect("second permission in same session should not block");
+        match dec2 {
+            AcpHostPermissionDecision::Selected { option_id, .. } => {
+                assert_eq!(option_id, "allow");
+            }
+            other => panic!("expected cached Selected(allow), got {other:?}"),
+        }
     }
 }

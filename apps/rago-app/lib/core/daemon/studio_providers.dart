@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'daemon_sidecar.dart';
+import 'sse_transport.dart';
 import 'studio_api_client.dart';
 import '../agui/agui_events.dart';
 
@@ -224,6 +225,7 @@ class StudioController extends StateNotifier<StudioState> {
   StudioApiClient _api;
   final DaemonSidecarLauncher _sidecar = DaemonSidecarLauncher();
   StreamSubscription<Map<String, dynamic>>? _approvalsSub;
+  Timer? _approvalsPollTimer;
 
   /// Launches the bundled `rago-daemon --local` sidecar on native Desktop platforms
   /// (no-op on Web/Mobile) and binds `StudioApiClient` to its ephemeral URL + Bearer token.
@@ -240,6 +242,25 @@ class StudioController extends StateNotifier<StudioState> {
 
   void _subscribeApprovalsStream() {
     _approvalsSub?.cancel();
+    _approvalsPollTimer?.cancel();
+
+    // On Web browsers, holding an infinite XHR SSE socket leaks Chrome's
+    // 6-connection HTTP/1.1 pool and never emits incremental events.
+    // Poll cleanly every 2s instead so POST /v1/ag-ui always has instant slots!
+    if (preferPollingForBackgroundApprovals) {
+      _approvalsPollTimer = Timer.periodic(
+        const Duration(seconds: 2),
+        (_) async {
+          if (!state.daemonConnected) return;
+          final live = await _api.listApprovals();
+          if (mounted) {
+            state = state.copyWith(pendingApprovals: live);
+          }
+        },
+      );
+      return;
+    }
+
     _approvalsSub = _api.streamApprovals().listen(
       (evt) {
         final type = evt['type'] as String?;
@@ -271,6 +292,7 @@ class StudioController extends StateNotifier<StudioState> {
   @override
   void dispose() {
     _approvalsSub?.cancel();
+    _approvalsPollTimer?.cancel();
     unawaited(_sidecar.stop());
     super.dispose();
   }

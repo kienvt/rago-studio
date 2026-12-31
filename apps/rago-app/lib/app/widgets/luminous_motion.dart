@@ -1331,11 +1331,13 @@ class PiiBloomWaveContainer extends StatefulWidget {
   const PiiBloomWaveContainer({
     super.key,
     required this.child,
+    this.active = true,
     this.lowPowerMode = false,
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
   });
 
   final Widget child;
+  final bool active;
   final bool lowPowerMode;
   final EdgeInsets padding;
 
@@ -1347,6 +1349,8 @@ class _PiiBloomWaveContainerState extends State<PiiBloomWaveContainer>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
 
+  bool get _shouldAnimate => widget.active && !widget.lowPowerMode;
+
   @override
   void initState() {
     super.initState();
@@ -1354,8 +1358,18 @@ class _PiiBloomWaveContainerState extends State<PiiBloomWaveContainer>
       vsync: this,
       duration: const Duration(milliseconds: 2800),
     );
-    if (!widget.lowPowerMode) {
+    if (_shouldAnimate) {
       _ctrl.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PiiBloomWaveContainer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_shouldAnimate && !_ctrl.isAnimating) {
+      _ctrl.repeat();
+    } else if (!_shouldAnimate && _ctrl.isAnimating) {
+      _ctrl.stop();
     }
   }
 
@@ -1367,17 +1381,20 @@ class _PiiBloomWaveContainerState extends State<PiiBloomWaveContainer>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFFFAFBFE),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F4)),
+          color: isDark ? const Color(0xCC182640) : const Color(0xF2F4F8FF),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark ? const Color(0x3893C5FD) : const Color(0xFFD8E4F8),
+          ),
         ),
         child: Stack(
           children: [
-            if (!widget.lowPowerMode)
+            if (_shouldAnimate)
               Positioned.fill(
                 child: IgnorePointer(
                   child: AnimatedBuilder(

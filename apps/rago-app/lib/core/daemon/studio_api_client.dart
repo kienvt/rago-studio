@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../agui/agui_events.dart';
+import 'sse_transport.dart';
 
 class AcpAgentModel {
   const AcpAgentModel({
@@ -526,10 +527,7 @@ class StudioApiClient {
     String? modelId,
     String? thoughtLevel,
   }) async* {
-    final req = http.Request('POST', Uri.parse('$baseUrl/v1/ag-ui'));
-    req.headers.addAll(_headers);
-    req.headers['Accept'] = 'text/event-stream';
-    req.body = jsonEncode({
+    final bodyJson = jsonEncode({
       'threadId': threadId,
       'runId': runId,
       'state': {},
@@ -553,24 +551,23 @@ class StudioApiClient {
       },
     });
 
-    final streamed = await _client.send(req);
-    if (streamed.statusCode >= 400) {
-      final errBody = await streamed.stream.bytesToString();
-      yield AgUiRunError(
-        message: errBody.isNotEmpty
-            ? errBody
-            : 'Yêu cầu bị từ chối (HTTP ${streamed.statusCode})',
-        code: 'http_${streamed.statusCode}',
-      );
-      return;
-    }
-
-    await for (final line
-        in streamed.stream.transform(utf8.decoder).transform(const LineSplitter())) {
-      final evt = AgUiWireEvent.tryParseSseLine(line);
-      if (evt != null) {
-        yield evt;
+    try {
+      await for (final line in postSseLines(
+        client: _client,
+        url: '$baseUrl/v1/ag-ui',
+        headers: _headers,
+        body: bodyJson,
+      )) {
+        final evt = AgUiWireEvent.tryParseSseLine(line);
+        if (evt != null) {
+          yield evt;
+        }
       }
+    } catch (e) {
+      yield AgUiRunError(
+        message: 'Lỗi kết nối luồng AG-UI: $e',
+        code: 'stream_error',
+      );
     }
   }
 

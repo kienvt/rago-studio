@@ -243,15 +243,20 @@ class _MainWorkspaceScreenState extends ConsumerState<MainWorkspaceScreen> {
                                     },
                                   )
                                 else
-                                  for (final msg in s.messages) ...[
-                                    if (msg.role == 'user')
+                                  for (int i = 0; i < s.messages.length; i++) ...[
+                                    if (s.messages[i].role == 'user')
                                       _UserBubble(
-                                        text: msg.text,
+                                        text: s.messages[i].text,
+                                        isActive: s.isSending &&
+                                            (i == s.messages.length - 1 ||
+                                                (i == s.messages.length - 2 &&
+                                                    s.messages[i + 1]
+                                                        .isStreaming)),
                                         lowPowerMode: s.lowPowerMode,
                                       )
                                     else
                                       _AssistantTurn(
-                                        entry: msg,
+                                        entry: s.messages[i],
                                         lowPowerMode: s.lowPowerMode,
                                         reasoningExpanded: _reasoningExpanded,
                                         toolExpanded: _toolExpanded,
@@ -762,19 +767,26 @@ class _EmptyLiveWorkspaceCard extends StatelessWidget {
 }
 
 class _UserBubble extends StatelessWidget {
-  const _UserBubble({required this.text, required this.lowPowerMode});
+  const _UserBubble({
+    required this.text,
+    required this.lowPowerMode,
+    this.isActive = false,
+  });
 
   final String text;
   final bool lowPowerMode;
+  final bool isActive;
 
   @override
   Widget build(BuildContext context) {
+    final g = GlassPalette.of(context);
     final hasSamplePii = text.contains('Nguyễn Văn A');
     return Align(
       alignment: Alignment.centerRight,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
         child: PiiBloomWaveContainer(
+          active: isActive,
           lowPowerMode: lowPowerMode,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: hasSamplePii
@@ -800,10 +812,10 @@ class _UserBubble extends StatelessWidget {
                 )
               : Text(
                   text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     height: 1.5,
-                    color: StudioTokens.textPrimary,
+                    color: g.textPrimary,
                   ),
                 ),
         ),

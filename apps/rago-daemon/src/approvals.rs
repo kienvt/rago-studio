@@ -244,13 +244,10 @@ impl PendingApprovalHub {
             decided_at: Utc::now(),
         };
         if decision == StudioApprovalDecision::AllowSession {
-            let key = format!("{}:{}", entry.item.agent_id, entry.item.tool_name);
-            self.session_allow_cache
-                .write()
-                .await
-                .entry(entry.item.session_id.clone())
-                .or_default()
-                .insert(key);
+            let mut cache = self.session_allow_cache.write().await;
+            let entry_set = cache.entry(entry.item.session_id.clone()).or_default();
+            entry_set.insert(format!("{}:{}", entry.item.agent_id, entry.item.tool_name));
+            entry_set.insert(format!("acp:{}:*", entry.item.agent_id));
         }
         let _ = entry.tx.send(resolution.clone());
         let _ = self.events_tx.send(ApprovalStreamEvent::Resolved {

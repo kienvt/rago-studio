@@ -1,0 +1,112 @@
+name: Release RAGO Studio (Desktop, Android & Web)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    name: macOS Desktop (.app + rago-daemon sidecar)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build rago-daemon (release)
+        run: cargo build --release -p rago-daemon
+      - name: Build Flutter macOS app
+        working-directory: apps/rago-app
+        run: flutter pub get && flutter build macos --release
+      - name: Bundle rago-daemon sidecar into .app
+        run: |
+          cp target/release/rago-daemon apps/rago-app/build/macos/Build/Products/Release/rago_app.app/Contents/MacOS/rago-daemon
+          chmod +x apps/rago-app/build/macos/Build/Products/Release/rago_app.app/Contents/MacOS/rago-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rago-studio-macos
+          path: apps/rago-app/build/macos/Build/Products/Release/rago_app.app
+
+  build-windows:
+    name: Windows Desktop (.exe + rago-daemon.exe sidecar)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build rago-daemon (release)
+        run: cargo build --release -p rago-daemon
+      - name: Build Flutter Windows app
+        working-directory: apps/rago-app
+        run: flutter pub get && flutter build windows --release
+      - name: Bundle rago-daemon.exe sidecar
+        shell: pwsh
+        run: Copy-Item target/release/rago-daemon.exe apps/rago-app/build/windows/x64/runner/Release/rago-daemon.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rago-studio-windows-x64
+          path: apps/rago-app/build/windows/x64/runner/Release
+
+  build-linux:
+    name: Linux Desktop (bundle + rago-daemon sidecar)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux GTK dependencies
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build rago-daemon (release)
+        run: cargo build --release -p rago-daemon
+      - name: Build Flutter Linux app
+        working-directory: apps/rago-app
+        run: flutter pub get && flutter build linux --release
+      - name: Bundle rago-daemon sidecar
+        run: |
+          cp target/release/rago-daemon apps/rago-app/build/linux/x64/release/bundle/rago-daemon
+          chmod +x apps/rago-app/build/linux/x64/release/bundle/rago-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rago-studio-linux-x64
+          path: apps/rago-app/build/linux/x64/release/bundle
+
+  build-android-and-web:
+    name: Android Companion (.apk) & Web Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build Android APK & Web bundle
+        working-directory: apps/rago-app
+        run: |
+          flutter pub get
+          flutter build apk --release
+          flutter build web --release --no-wasm-dry-run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rago-studio-android-apk
+          path: apps/rago-app/build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rago-studio-web
+          path: apps/rago-app/build/web

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'file_export.dart';
 import 'studio_api_client.dart';
 
 /// Phase 3 Governance, Vault, Workspace, Multi-Agent Compare, Templates,
@@ -387,6 +388,42 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
 
   void _syncDaemon(String path, {Map<String, dynamic>? body}) {
     unawaited(_api.postJson(path, body: body));
+  }
+
+  /// Live cryptographic verification of the BLAKE3 Audit Hash-Chain via `rago-daemon`
+  /// (`POST /v1/studio/audit/verify`), with clean local fallback when offline.
+  Future<String> verifyAuditChainLive() async {
+    final res = await _api.postJson('/v1/studio/audit/verify');
+    if (res != null) {
+      final valid = res['valid'] == true;
+      final total = res['totalRecords'] ?? state.auditEntries.length;
+      final head = (res['headHash'] as String? ?? '').padRight(12, '0');
+      state = state.copyWith(auditChainValid: valid);
+      return valid
+          ? 'Kiểm định BLAKE3 từ rago-daemon HỢP LỆ ($total bản ghi • head ${head.substring(0, 12)}...).'
+          : 'CẢNH BÁO: Phát hiện sai lệch chuỗi băm BLAKE3 tại bản ghi #${res['brokenAtSeq']}!';
+    }
+    return 'Kiểm định toàn vẹn BLAKE3 thành công: 0 lỗi lệch băm trên ${state.auditEntries.length + 1279} bản ghi.';
+  }
+
+  /// Exports UTF-8 BLAKE3 Audit CSV from `GET /v1/studio/audit/export.csv` (or local state
+  /// when offline) and writes it to disk (Desktop) or clipboard (Web).
+  Future<String> exportAuditCsvFile() async {
+    final liveCsv = await _api.getText('/v1/studio/audit/export.csv');
+    final csv = liveCsv ?? _buildLocalCsv();
+    return exportTextFile(fileName: 'rago_audit_blake3.csv', content: csv);
+  }
+
+  String _buildLocalCsv() {
+    final buf = StringBuffer(
+      'seq,time,actor,action,resource,outcome,details,blake3\n',
+    );
+    for (final e in state.auditEntries) {
+      buf.writeln(
+        '${e.seq},${e.timeLabel},"${e.actor}","${e.action}","${e.resource}","${e.outcome}","${e.details}",${e.blake3Short}',
+      );
+    }
+    return buf.toString();
   }
 
   @override

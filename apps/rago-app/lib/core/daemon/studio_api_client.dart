@@ -307,6 +307,31 @@ class StudioApiClient {
     return null;
   }
 
+  Future<Map<String, dynamic>?> getJson(String path) async {
+    try {
+      final resp = await _client
+          .get(Uri.parse('$baseUrl$path'), headers: _headers)
+          .timeout(const Duration(seconds: 3));
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        final decoded = jsonDecode(resp.body);
+        return decoded is Map<String, dynamic> ? decoded : null;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<String?> getText(String path) async {
+    try {
+      final resp = await _client
+          .get(Uri.parse('$baseUrl$path'), headers: _headers)
+          .timeout(const Duration(seconds: 3));
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        return resp.body;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   Future<Map<String, dynamic>?> triggerKillSwitch() =>
       postJson('/v1/studio/kill-switch');
 

@@ -13,6 +13,7 @@ pub mod approvals;
 pub mod diff;
 pub mod governance_service;
 pub mod knowledge_service;
+pub mod persistence;
 pub mod pii_store;
 pub mod routes;
 pub mod state;

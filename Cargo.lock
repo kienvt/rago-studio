@@ -2371,6 +2371,7 @@ dependencies = [
  "blake3",
  "chrono",
  "futures",
+ "hex",
  "libc",
  "rago",
  "reqwest 0.12.28",

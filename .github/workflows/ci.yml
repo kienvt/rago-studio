@@ -10,8 +10,8 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  check-and-test:
-    name: Format, Clippy & Tests
+  rust-check-and-test:
+    name: Rust Format, Clippy & Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -33,3 +33,32 @@ jobs:
 
       - name: Run workspace tests
         run: cargo test --workspace
+
+  flutter-analyze-and-test:
+    name: Flutter Analyze, Widget Tests & Web Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        working-directory: apps/rago-app
+        run: flutter pub get
+
+      - name: Flutter analyze
+        working-directory: apps/rago-app
+        run: flutter analyze
+
+      - name: Flutter widget & unit tests
+        working-directory: apps/rago-app
+        run: flutter test
+
+      - name: Verify Flutter Web bundle
+        working-directory: apps/rago-app
+        run: flutter build web --no-wasm-dry-run

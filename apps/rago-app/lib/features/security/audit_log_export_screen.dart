@@ -95,10 +95,12 @@ class _AuditLogExportScreenState extends ConsumerState<AuditLogExportScreen> {
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
-                  onPressed: () => setState(
-                    () => _bannerNotice =
-                        'Kiểm định toàn vẹn BLAKE3 thành công: 0 lỗi lệch băm trên toàn bộ chuỗi sự kiện.',
-                  ),
+                  onPressed: () async {
+                    final msg = await ref
+                        .read(governanceProvider.notifier)
+                        .verifyAuditChainLive();
+                    if (mounted) setState(() => _bannerNotice = msg);
+                  },
                   icon: const Icon(Icons.verified_user, size: 14),
                   label: const Text('Kiểm định chuỗi ngay'),
                   style: FilledButton.styleFrom(
@@ -137,10 +139,14 @@ class _AuditLogExportScreenState extends ConsumerState<AuditLogExportScreen> {
                             spacing: 8,
                             children: [
                               OutlinedButton.icon(
-                                onPressed: () => setState(
-                                  () => _bannerNotice =
-                                      'Đã xuất tệp audit_blake3_export.csv (UTF-8 kèm cột prev_hash & blake3_hash).',
-                                ),
+                                onPressed: () async {
+                                  final msg = await ref
+                                      .read(governanceProvider.notifier)
+                                      .exportAuditCsvFile();
+                                  if (mounted) {
+                                    setState(() => _bannerNotice = msg);
+                                  }
+                                },
                                 icon: const Icon(Icons.download, size: 15),
                                 label: const Text('Xuất CSV'),
                               ),

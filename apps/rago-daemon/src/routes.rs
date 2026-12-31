@@ -122,6 +122,10 @@ pub fn build_router(state: StudioDaemonState) -> Router {
         .route("/v1/studio/vault/unlock", post(unlock_vault))
         .route("/v1/studio/vault/lock", post(lock_vault))
         .route(
+            "/v1/studio/vault/set-passphrase",
+            post(set_vault_passphrase),
+        )
+        .route(
             "/v1/studio/workspaces",
             get(list_workspaces).post(create_workspace),
         )
@@ -924,9 +928,46 @@ async fn unlock_vault(
             "Vui lòng nhập mật khẩu chính hoặc mã PIN để giải mã kho SQLCipher",
         ));
     }
+    let Some(status) = state
+        .governance
+        .unlock_vault(
+            &req.method,
+            req.passphrase.as_deref(),
+            req.auto_lock_minutes,
+        )
+        .await
+    else {
+        return Err(ApiError::new(
+            StatusCode::UNAUTHORIZED,
+            "invalid_passphrase",
+            "Sai mật khẩu giải mã kho SQLCipher (sự kiện đã được ghi vào chuỗi băm kiểm toán BLAKE3)",
+        ));
+    };
+    Ok(Json(status))
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SetPassphraseRequest {
+    new_passphrase: String,
+}
+
+async fn set_vault_passphrase(
+    State(state): State<StudioDaemonState>,
+    headers: HeaderMap,
+    Json(req): Json<SetPassphraseRequest>,
+) -> Result<impl IntoResponse, ApiError> {
+    check_auth(&headers, &state.auth_token)?;
+    if req.new_passphrase.trim().len() < 6 {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "weak_passphrase",
+            "Mật khẩu kho phải dài tối thiểu 6 ký tự",
+        ));
+    }
     let status = state
         .governance
-        .unlock_vault(&req.method, req.auto_lock_minutes)
+        .set_vault_passphrase(req.new_passphrase.trim())
         .await;
     Ok(Json(status))
 }

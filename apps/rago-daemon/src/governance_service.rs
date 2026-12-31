@@ -3,12 +3,18 @@
 //!
 //! Backs Stitch screens `02`, `03`, `07`, `08`, `14`, `15`, `16`, `18`, and `19`.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
 use uuid::Uuid;
+
+use crate::persistence::{
+    atomic_write_bytes, hash_passphrase_blake3, load_json_if_exists, save_json_atomic,
+    studio_data_dir, verify_passphrase_blake3,
+};
 
 // ---------------------------------------------------------------------------
 // 02-vault-unlock
@@ -242,8 +248,14 @@ pub struct InfraConfigState {
 // Service implementation
 // ---------------------------------------------------------------------------
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct GovernanceInner {
     vault: VaultStatus,
+    #[serde(default)]
+    passphrase_salt: Option<String>,
+    #[serde(default)]
+    passphrase_hash: Option<String>,
     workspaces: Vec<WorkspaceItem>,
     active_workspace_id: String,
     templates: Vec<SlashTemplateItem>,
@@ -255,11 +267,22 @@ struct GovernanceInner {
 
 #[derive(Clone)]
 pub struct GovernanceStudioService {
+    data_dir: PathBuf,
     inner: Arc<RwLock<GovernanceInner>>,
 }
 
 impl GovernanceStudioService {
     pub fn new(workspace_root: &str) -> Self {
+        let data_dir = studio_data_dir(&PathBuf::from(workspace_root));
+        let state_path = data_dir.join("governance_state.json");
+        if let Some(mut loaded) = load_json_if_exists::<GovernanceInner>(&state_path) {
+            loaded.policy.policy_toml = render_policy_toml(&loaded.policy);
+            return Self {
+                data_dir,
+                inner: Arc::new(RwLock::new(loaded)),
+            };
+        }
+
         let now = Utc::now();
 
         let vault = VaultStatus {
@@ -616,6 +639,8 @@ Quy tắc bắt buộc:\n\
 
         let mut inner = GovernanceInner {
             vault,
+            passphrase_salt: None,
+            passphrase_hash: None,
             workspaces,
             active_workspace_id: "ws_dvc_2026".to_string(),
             templates,
@@ -667,9 +692,16 @@ Quy tắc bắt buộc:\n\
             "Trả về 3 đoạn trích dẫn đã áp dụng FnPiiMasker",
         );
 
+        persist_inner(&data_dir, &inner);
+
         Self {
+            data_dir,
             inner: Arc::new(RwLock::new(inner)),
         }
+    }
+
+    pub fn data_dir(&self) -> &PathBuf {
+        &self.data_dir
     }
 
     pub async fn append_audit(
@@ -681,15 +713,65 @@ Quy tắc bắt buộc:\n\
         details: &str,
     ) -> AuditLogEntry {
         let mut guard = self.inner.write().await;
-        append_audit_inner(&mut guard, actor, action, resource, outcome, details)
+        let entry = append_audit_inner(&mut guard, actor, action, resource, outcome, details);
+        persist_inner(&self.data_dir, &guard);
+        entry
     }
 
     pub async fn vault_status(&self) -> VaultStatus {
         self.inner.read().await.vault.clone()
     }
 
-    pub async fn unlock_vault(&self, method: &str, auto_lock_minutes: Option<u32>) -> VaultStatus {
+    /// Sets or rotates the local Vault passphrase using salted stretched BLAKE3.
+    pub async fn set_vault_passphrase(&self, new_passphrase: &str) -> VaultStatus {
         let mut guard = self.inner.write().await;
+        let salt = Uuid::new_v4().simple().to_string();
+        let hash = hash_passphrase_blake3(&salt, new_passphrase);
+        guard.passphrase_salt = Some(salt);
+        guard.passphrase_hash = Some(hash);
+        let status = guard.vault.clone();
+        append_audit_inner(
+            &mut guard,
+            "operator",
+            "vault_passphrase_set",
+            &status.path,
+            "Thành công",
+            "Đã thiết lập / đổi mật khẩu chính bảo vệ kho (salted BLAKE3)",
+        );
+        persist_inner(&self.data_dir, &guard);
+        status
+    }
+
+    /// Verifies passphrase against persisted salted BLAKE3 digest when configured.
+    /// Returns `None` if a custom passphrase is set and the supplied secret does not match.
+    pub async fn unlock_vault(
+        &self,
+        method: &str,
+        passphrase: Option<&str>,
+        auto_lock_minutes: Option<u32>,
+    ) -> Option<VaultStatus> {
+        let mut guard = self.inner.write().await;
+        if method == "passphrase"
+            && let (Some(salt), Some(expected)) = (
+                guard.passphrase_salt.as_deref(),
+                guard.passphrase_hash.as_deref(),
+            )
+        {
+            let supplied = passphrase.unwrap_or_default();
+            if !verify_passphrase_blake3(salt, supplied, expected) {
+                let vault_path = guard.vault.path.clone();
+                append_audit_inner(
+                    &mut guard,
+                    "operator",
+                    "vault_unlock",
+                    &vault_path,
+                    "Bị chặn",
+                    "Sai mật khẩu giải mã kho SQLCipher",
+                );
+                persist_inner(&self.data_dir, &guard);
+                return None;
+            }
+        }
         guard.vault.locked = false;
         guard.vault.last_unlocked_at = Utc::now();
         if let Some(mins) = auto_lock_minutes {
@@ -704,7 +786,8 @@ Quy tắc bắt buộc:\n\
             "Thành công",
             &format!("Mở khóa kho SQLCipher bằng phương thức {method}"),
         );
-        status
+        persist_inner(&self.data_dir, &guard);
+        Some(status)
     }
 
     pub async fn lock_vault(&self, purged_pii: usize) -> VaultStatus {
@@ -719,6 +802,7 @@ Quy tắc bắt buộc:\n\
             "Thành công",
             &format!("Đã khóa kho SQLCipher và xóa trắng {purged_pii} mục PII khỏi RAM"),
         );
+        persist_inner(&self.data_dir, &guard);
         status
     }
 
@@ -771,6 +855,7 @@ Quy tắc bắt buộc:\n\
                 item.classification
             ),
         );
+        persist_inner(&self.data_dir, &guard);
         item
     }
 
@@ -789,6 +874,7 @@ Quy tắc bắt buộc:\n\
                 found.name, found.classification
             ),
         );
+        persist_inner(&self.data_dir, &guard);
         Some(found)
     }
 
@@ -807,6 +893,7 @@ Quy tắc bắt buộc:\n\
             "Thành công",
             &format!("Tạo mẫu công vụ mới '{}'", item.title),
         );
+        persist_inner(&self.data_dir, &guard);
         item
     }
 
@@ -919,6 +1006,7 @@ Quy tắc bắt buộc:\n\
                 next.shell_denylist.len()
             ),
         );
+        persist_inner(&self.data_dir, &guard);
         next
     }
 
@@ -998,6 +1086,7 @@ Quy tắc bắt buộc:\n\
             "Thành công",
             &format!("Đăng ký máy chủ MCP '{}' ({})", entry.name, entry.transport),
         );
+        persist_inner(&self.data_dir, &guard);
         entry
     }
 
@@ -1006,7 +1095,9 @@ Quy tắc bắt buộc:\n\
         let server = guard.mcp_servers.iter_mut().find(|m| m.id == id)?;
         server.online = true;
         server.latency_ms = server.latency_ms.saturating_sub(2).max(6);
-        Some(server.clone())
+        let cloned = server.clone();
+        persist_inner(&self.data_dir, &guard);
+        Some(cloned)
     }
 
     pub async fn get_infra(&self) -> InfraConfigState {
@@ -1027,6 +1118,7 @@ Quy tắc bắt buộc:\n\
                 next.on_prem_model
             ),
         );
+        persist_inner(&self.data_dir, &guard);
         next
     }
 
@@ -1044,6 +1136,7 @@ Quy tắc bắt buộc:\n\
             "Thành công",
             "Thực hiện nén SQLite VACUUM & kiểm tra toàn vẹn SQLCipher",
         );
+        persist_inner(&self.data_dir, &guard);
         state
     }
 
@@ -1063,8 +1156,17 @@ Quy tắc bắt buộc:\n\
             "Thành công",
             "Tạo mã ghép nối QR Mobile Companion mới (hiệu lực 5 phút)",
         );
+        persist_inner(&self.data_dir, &guard);
         state
     }
+}
+
+fn persist_inner(data_dir: &std::path::Path, inner: &GovernanceInner) {
+    let _ = save_json_atomic(&data_dir.join("governance_state.json"), inner);
+    let _ = atomic_write_bytes(
+        &data_dir.join("policygate.toml"),
+        inner.policy.policy_toml.as_bytes(),
+    );
 }
 
 fn append_audit_inner(

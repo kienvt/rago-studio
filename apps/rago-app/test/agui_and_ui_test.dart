@@ -5,6 +5,7 @@ import 'package:rago_app/app/layout/studio_desktop_shell.dart';
 import 'package:rago_app/app/theme/studio_theme.dart';
 import 'package:rago_app/app/theme/studio_tokens.dart';
 import 'package:rago_app/core/agui/agui_events.dart';
+import 'package:rago_app/core/daemon/daemon_sidecar.dart';
 import 'package:rago_app/features/infra/inference_storage_sync_screen.dart';
 import 'package:rago_app/features/infra/mcp_servers_registry_screen.dart';
 import 'package:rago_app/features/notebooks/document_chunk_inspector_screen.dart';
@@ -33,6 +34,18 @@ void main() {
     expect(noiBo.fg, StudioTokens.mobiBlue);
     final mat = StudioTokens.classificationStyle('MẬT');
     expect(mat.fg, StudioTokens.civicRed);
+  });
+
+  test('DaemonBootstrapHandle parses rago-daemon --local JSON handshake', () {
+    const line =
+        '{"event":"rago_daemon_ready","url":"http://127.0.0.1:54321","port":54321,"token":"rago_abc123","pid":999}';
+    final h = DaemonBootstrapHandle.tryParseStdoutLine(line);
+    expect(h, isNotNull);
+    expect(h!.url, 'http://127.0.0.1:54321');
+    expect(h.port, 54321);
+    expect(h.token, 'rago_abc123');
+    expect(h.pid, 999);
+    expect(DaemonBootstrapHandle.tryParseStdoutLine('not json'), isNull);
   });
 
   testWidgets('Renders Desktop 1280x853 Persistent Shell & 3-pane workspace without overflow',
@@ -156,6 +169,34 @@ void main() {
     await tester.pump();
     expect(find.text('Phê duyệt Bảo mật'), findsOneWidget);
     expect(find.text('Cho phép 1 lần'), findsWidgets);
+  });
+
+  testWidgets('Phase 4 Mobile Screens 22, 23, 24 (Notebooks Reader, Quick Capture, Security Lock & Kill Switch)',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const ProviderScope(child: RagoStudioApp()));
+    await tester.pump(const Duration(milliseconds: 120));
+
+    // 1. Tab Sổ tay -> Screen 22 (Mobile Notebooks Reader + Accordion + Masked/Original)
+    await tester.tap(find.text('Sổ tay'));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.text('Sổ tay Tri thức'), findsOneWidget);
+    expect(find.text('+ Nạp nhanh'), findsOneWidget);
+
+    // 2. Open Screen 23 (Quick Capture & OCR Upload)
+    await tester.tap(find.text('+ Nạp nhanh'));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.text('Chụp & Nạp tài liệu'), findsOneWidget);
+    expect(find.text('CÔNG VĂN SỐ 412/UBND-VX'), findsOneWidget);
+
+    // 3. Open Screen 24 (Connection, Biometric Lock & Remote Kill Switch)
+    await tester.tap(find.byIcon(Icons.settings_rounded));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.text('Kết nối & Khóa bảo mật'), findsOneWidget);
+    expect(find.text('Máy trạm: Surface Go 2 — Văn phòng Cục'), findsOneWidget);
   });
 
   testWidgets('Renders Phase 2 Screens 09-12 cleanly inside Desktop Shell',

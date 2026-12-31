@@ -284,4 +284,57 @@ class StudioApiClient {
       }
     }
   }
+
+  /// Phase 3 & Phase 4 JSON helper for live Governance / Vault / Audit / Kill Switch sync.
+  Future<Map<String, dynamic>?> postJson(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    try {
+      final resp = await _client
+          .post(
+            Uri.parse('$baseUrl$path'),
+            headers: _headers,
+            body: body == null ? null : jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 3));
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        if (resp.body.isEmpty) return <String, dynamic>{};
+        final decoded = jsonDecode(resp.body);
+        return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> triggerKillSwitch() =>
+      postJson('/v1/studio/kill-switch');
+
+  /// Subscribes to cross-device real-time HITL approvals SSE stream (`GET /v1/studio/approvals/stream`).
+  /// Yields parsed JSON event maps (`{"type":"created","approval":...}` / `{"type":"resolved",...}`).
+  Stream<Map<String, dynamic>> streamApprovals() async* {
+    final req = http.Request(
+      'GET',
+      Uri.parse('$baseUrl/v1/studio/approvals/stream'),
+    );
+    req.headers.addAll(_headers);
+    req.headers['Accept'] = 'text/event-stream';
+
+    final streamed = await _client.send(req);
+    if (streamed.statusCode != 200) return;
+
+    await for (final line
+        in streamed.stream.transform(utf8.decoder).transform(const LineSplitter())) {
+      final trimmed = line.trim();
+      if (!trimmed.startsWith('data:')) continue;
+      final payload = trimmed.substring(5).trim();
+      if (payload.isEmpty) continue;
+      try {
+        final decoded = jsonDecode(payload);
+        if (decoded is Map<String, dynamic>) {
+          yield decoded;
+        }
+      } catch (_) {}
+    }
+  }
 }

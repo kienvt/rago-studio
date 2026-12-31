@@ -6,6 +6,11 @@ import '../../app/widgets/civic_crest.dart';
 import '../../app/widgets/liquid_glass.dart';
 import '../../app/widgets/luminous_motion.dart';
 import '../../core/daemon/studio_providers.dart';
+import 'mobile_connection_lock_view.dart';
+import 'mobile_notebooks_reader_view.dart';
+import 'mobile_quick_capture_view.dart';
+
+enum _MobileOverlay { none, quickCapture, connectionLock }
 
 /// Apple iOS 26 Liquid Glass Mobile Companion Shell (`390×844` Portrait):
 /// - Luminous Ambient Mesh Backdrop (Light & Dark adaptive)
@@ -24,6 +29,7 @@ class MobileCompanionShell extends ConsumerStatefulWidget {
 
 class _MobileCompanionShellState extends ConsumerState<MobileCompanionShell> {
   int _tabIndex = 0; // 0: Trò chuyện | 1: Sổ tay | 2: Phê duyệt
+  _MobileOverlay _overlay = _MobileOverlay.none;
   bool _showCitationSheet = false;
   final _chatCtrl = TextEditingController();
   final _chatScrollCtrl = ScrollController();
@@ -64,11 +70,40 @@ class _MobileCompanionShellState extends ConsumerState<MobileCompanionShell> {
                   children: [
                     const SizedBox(height: 60),
                     Expanded(
-                      child: _tabIndex == 0
-                          ? _buildChatTab(s, ctrl, g)
-                          : _tabIndex == 1
-                              ? _buildNotebooksTab(s, g)
-                              : _buildApprovalsTab(s, ctrl, g),
+                      child: switch (_overlay) {
+                        _MobileOverlay.quickCapture => MobileQuickCaptureView(
+                            onBack: () => setState(
+                              () => _overlay = _MobileOverlay.none,
+                            ),
+                          ),
+                        _MobileOverlay.connectionLock =>
+                          MobileConnectionLockView(
+                            onBack: () => setState(
+                              () => _overlay = _MobileOverlay.none,
+                            ),
+                          ),
+                        _MobileOverlay.none => _tabIndex == 0
+                            ? _buildChatTab(s, ctrl, g)
+                            : _tabIndex == 1
+                                ? MobileNotebooksReaderView(
+                                    onOpenQuickCapture: () => setState(
+                                      () => _overlay =
+                                          _MobileOverlay.quickCapture,
+                                    ),
+                                    onOpenSecurityLock: () => setState(
+                                      () => _overlay =
+                                          _MobileOverlay.connectionLock,
+                                    ),
+                                    onAskAgentAboutChunk: (prompt) {
+                                      _chatCtrl.text = prompt;
+                                      setState(() {
+                                        _overlay = _MobileOverlay.none;
+                                        _tabIndex = 0;
+                                      });
+                                    },
+                                  )
+                                : _buildApprovalsTab(s, ctrl, g),
+                      },
                     ),
                   ],
                 ),
@@ -94,6 +129,9 @@ class _MobileCompanionShellState extends ConsumerState<MobileCompanionShell> {
                       Expanded(
                         child: Center(
                           child: LiquidGlassPill(
+                            onTap: () => setState(
+                              () => _overlay = _MobileOverlay.connectionLock,
+                            ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 9,
                               vertical: 4,
@@ -125,10 +163,19 @@ class _MobileCompanionShellState extends ConsumerState<MobileCompanionShell> {
                           ),
                         ),
                       ),
-                      const Icon(
-                        Icons.shield_rounded,
-                        size: 18,
-                        color: StudioTokens.piiViolet,
+                      InkWell(
+                        onTap: () => setState(
+                          () => _overlay = _MobileOverlay.connectionLock,
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.settings_rounded,
+                            size: 18,
+                            color: g.textSecondary,
+                          ),
+                        ),
                       ),
                       if (widget.onExitPreview != null) ...[
                         const SizedBox(width: 6),
@@ -172,25 +219,37 @@ class _MobileCompanionShellState extends ConsumerState<MobileCompanionShell> {
                         child: _MobileGlassNavItem(
                           icon: Icons.chat_bubble_rounded,
                           label: 'Trò chuyện',
-                          active: _tabIndex == 0,
-                          onTap: () => setState(() => _tabIndex = 0),
+                          active:
+                              _overlay == _MobileOverlay.none && _tabIndex == 0,
+                          onTap: () => setState(() {
+                            _overlay = _MobileOverlay.none;
+                            _tabIndex = 0;
+                          }),
                         ),
                       ),
                       Expanded(
                         child: _MobileGlassNavItem(
                           icon: Icons.menu_book_rounded,
                           label: 'Sổ tay',
-                          active: _tabIndex == 1,
-                          onTap: () => setState(() => _tabIndex = 1),
+                          active:
+                              _overlay == _MobileOverlay.none && _tabIndex == 1,
+                          onTap: () => setState(() {
+                            _overlay = _MobileOverlay.none;
+                            _tabIndex = 1;
+                          }),
                         ),
                       ),
                       Expanded(
                         child: _MobileGlassNavItem(
                           icon: Icons.verified_user_rounded,
                           label: 'Phê duyệt',
-                          active: _tabIndex == 2,
+                          active:
+                              _overlay == _MobileOverlay.none && _tabIndex == 2,
                           badgeCount: s.pendingApprovals.length,
-                          onTap: () => setState(() => _tabIndex = 2),
+                          onTap: () => setState(() {
+                            _overlay = _MobileOverlay.none;
+                            _tabIndex = 2;
+                          }),
                         ),
                       ),
                     ],
@@ -474,13 +533,15 @@ class _MobileCompanionShellState extends ConsumerState<MobileCompanionShell> {
             child: Row(
               children: [
                 IconButton(
-                  onPressed: () => setState(() => _tabIndex = 1),
+                  onPressed: () => setState(
+                    () => _overlay = _MobileOverlay.quickCapture,
+                  ),
                   icon: Icon(
                     Icons.add_circle_outline_rounded,
                     size: 20,
                     color: g.textSecondary,
                   ),
-                  tooltip: 'Đính kèm tài liệu / Sổ tay',
+                  tooltip: 'Chụp & Nạp tài liệu OCR (23)',
                   visualDensity: VisualDensity.compact,
                 ),
                 Expanded(
@@ -531,43 +592,6 @@ class _MobileCompanionShellState extends ConsumerState<MobileCompanionShell> {
               ],
             ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildNotebooksTab(StudioState s, GlassPalette g) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 92),
-      children: [
-        Text(
-          'Sổ tay Tri thức Cục bộ',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: g.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 10),
-        _MobileNotebookCard(
-          title: 'Văn bản Luật AI 2025–2026',
-          meta: '14 nguồn • FTS5+Vec • Đã bật MCP',
-          classification: 'NỘI BỘ',
-          lowPowerMode: s.lowPowerMode,
-        ),
-        const SizedBox(height: 10),
-        _MobileNotebookCard(
-          title: 'Quy chế Bảo mật dữ liệu',
-          meta: '8 nguồn • FTS5+Vec • Đã bật MCP',
-          classification: 'HẠN CHẾ',
-          lowPowerMode: s.lowPowerMode,
-        ),
-        const SizedBox(height: 10),
-        _MobileNotebookCard(
-          title: 'Hồ sơ mật nội bộ Q1',
-          meta: '3 nguồn • Chỉ chạy On-Prem LLM',
-          classification: 'MẬT',
-          lowPowerMode: s.lowPowerMode,
         ),
       ],
     );
@@ -850,57 +874,6 @@ class _MobileGlassNavItem extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _MobileNotebookCard extends StatelessWidget {
-  const _MobileNotebookCard({
-    required this.title,
-    required this.meta,
-    required this.classification,
-    required this.lowPowerMode,
-  });
-
-  final String title;
-  final String meta;
-  final String classification;
-  final bool lowPowerMode;
-
-  @override
-  Widget build(BuildContext context) {
-    final g = GlassPalette.of(context);
-    return LiquidGlassSurface(
-      borderRadius: 16,
-      lowPowerMode: lowPowerMode,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: g.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              ClassificationBadge(label: classification),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            meta,
-            style: StudioTheme.mono(size: 11, color: g.textSecondary),
-          ),
-        ],
       ),
     );
   }

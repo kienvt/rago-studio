@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>22-mobile-notebooks-reader — Sổ tay Tri thức &amp; Đọc nguồn Di động</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f2f4f6",
+            "on-background": "#191c1e",
+            "background": "#f8f9fb",
+            "on-tertiary-fixed-variant": "#832700",
+            "surface-container-highest": "#e1e2e4",
+            "error-container": "#ffdad6",
+            "surface-bright": "#f8f9fb",
+            "on-secondary": "#ffffff",
+            "surface-container": "#edeef0",
+            "tertiary-fixed": "#ffdbcf",
+            "surface-tint": "#2151da",
+            "secondary-container": "#8a4cfc",
+            "tertiary": "#7f2500",
+            "inverse-surface": "#2e3132",
+            "surface-container-high": "#e7e8ea",
+            "primary-container": "#1d4ed8",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "on-secondary-container": "#fffbff",
+            "tertiary-fixed-dim": "#ffb59c",
+            "on-primary-fixed-variant": "#0039b5",
+            "on-primary-fixed": "#001551",
+            "inverse-on-surface": "#f0f1f3",
+            "secondary": "#712ae2",
+            "primary-fixed-dim": "#b7c4ff",
+            "on-secondary-fixed": "#25005a",
+            "surface": "#f8f9fb",
+            "on-primary-container": "#cad3ff",
+            "on-tertiary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-surface": "#191c1e",
+            "primary-fixed": "#dce1ff",
+            "outline": "#747686",
+            "outline-variant": "#c4c5d7",
+            "surface-variant": "#e1e2e4",
+            "error": "#ba1a1a",
+            "secondary-fixed": "#eaddff",
+            "primary": "#0037b0",
+            "inverse-primary": "#b7c4ff",
+            "on-tertiary-container": "#ffc9b7",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed": "#390c00",
+            "secondary-fixed-dim": "#d2bbff",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#434655",
+            "surface-dim": "#d9dadc",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#a73400"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "mono-md": ["JetBrains Mono"],
+            "title-lg": ["Inter"],
+            "mono-sm": ["JetBrains Mono"],
+            "mono-xs": ["JetBrains Mono"],
+            "body-md": ["Inter"],
+            "title-md": ["Inter"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "mono-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "mono-xs": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "title-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-lg": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>@keyframes piiShimmerSweep { 0% { transform: translateX(-120%); } 100% { transform: translateX(120%); } } .pii-shimmer-badge { position: relative; overflow: hidden; } .pii-shimmer-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 20%, rgba(0, 96, 175, 0.16) 40%, rgba(227, 24, 55, 0.14) 50%, rgba(245, 183, 0, 0.16) 60%, transparent 80%); animation: piiShimmerSweep 3.2s ease-in-out infinite; pointer-events: none; }</style></head>
+<body class="bg-surface-container-low text-on-surface font-body-md text-body-md antialiased flex justify-center min-h-screen">
+<div class="w-full max-w-[390px] min-h-[844px] bg-background relative flex flex-col border-x border-outline-variant">
+<!-- 1. TopAppBar (52px) -->
+<header class="sticky top-0 z-40 docked full-width h-[52px] bg-surface-container-lowest border-b border-outline-variant shadow-none flex justify-between items-center w-full px-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary">shield</span>
+<h1 class="font-title-lg text-title-lg text-on-surface tracking-tight font-bold">Sổ tay Tri thức</h1>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="bg-primary-container text-on-primary font-label-md text-label-md px-space-sm py-space-xs rounded-lg flex items-center gap-1 active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-primary-container focus:ring-offset-1" style="background-color: #0060AF; color: #FFFFFF;" type="button">
+<span>+ Nạp nhanh</span>
+</button>
+<button aria-label="Cài đặt" class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-primary-container focus:ring-offset-1" type="button">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</div>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 overflow-y-auto px-space-md pt-space-md pb-[84px] space-y-space-md">
+<!-- 2. Thanh tìm kiếm & Lọc phân loại -->
+<section class="space-y-space-sm">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-[10px] pl-9 pr-3 py-2 font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" placeholder="Tìm sổ tay, nghị định, điều khoản..." type="text"/>
+</div>
+<div class="flex items-center gap-space-xs overflow-x-auto no-scrollbar py-0.5" id="filter-chips">
+<button class="filter-chip shrink-0 bg-primary-container text-on-primary font-label-md text-label-md px-3 py-1 rounded-full border border-primary-container transition-colors" data-filter="all" style="background-color: #0060AF; border-color: #0060AF; color: #FFFFFF;" type="button">
+            Tất cả (6)
+          </button>
+<button class="filter-chip shrink-0 bg-surface-container-lowest text-on-surface-variant font-mono-xs text-mono-xs px-3 py-1 rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors" data-filter="internal" type="button">
+            NỘI BỘ
+          </button>
+<button class="filter-chip shrink-0 bg-surface-container-lowest text-on-surface-variant font-mono-xs text-mono-xs px-3 py-1 rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors" data-filter="restricted" type="button">
+            HẠN CHẾ
+          </button>
+<button class="filter-chip shrink-0 bg-surface-container-lowest text-on-surface-variant font-mono-xs text-mono-xs px-3 py-1 rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors" data-filter="secret" style="border-color: #E31837; color: #E31837;" type="button">
+            MẬT
+          </button>
+</div>
+</section>
+<!-- 3. Danh sách Sổ tay thu gọn (2 thẻ gọn) -->
+<section class="space-y-space-sm">
+<!-- Thẻ 1 (đang chọn) -->
+<article class="bg-primary-fixed/40 border border-primary-container rounded-lg p-3 cursor-pointer transition-colors">
+<div class="flex items-start justify-between gap-2">
+<h2 class="font-title-md text-title-md text-on-surface">Hồ sơ Luật AI &amp; Bảo vệ Dữ liệu</h2>
+<span class="shrink-0 bg-primary-fixed text-primary font-mono-xs text-mono-xs px-2 py-0.5 rounded-full">NỘI BỘ</span>
+</div>
+<p class="mt-1.5 font-mono-xs text-mono-xs text-on-surface-variant flex items-center gap-1.5">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+            12 nguồn • Đã lập chỉ mục FTS5+Vec
+          </p>
+</article>
+<!-- Thẻ 2 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 cursor-pointer hover:bg-surface-container-low transition-colors">
+<div class="flex items-start justify-between gap-2">
+<h2 class="font-title-md text-title-md text-on-surface">Đề án 06 — Quy chuẩn Kết nối</h2>
+<span class="shrink-0 bg-tertiary-fixed text-on-tertiary-fixed-variant font-mono-xs text-mono-xs px-2 py-0.5 rounded-full">HẠN CHẾ</span>
+</div>
+<p class="mt-1.5 font-mono-xs text-mono-xs text-on-surface-variant flex items-center gap-1.5">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-outline"></span>
+            8 nguồn • Đang mở MCP
+          </p>
+</article>
+</section>
+<!-- 4. Cây Mục lục Tài liệu dạng Accordion (Luat_AI_134_2025.pdf) -->
+<section class="space-y-space-xs">
+<div class="flex items-center justify-between">
+<h3 class="font-label-md text-label-md text-on-surface-variant">Mục lục văn bản đang đọc</h3>
+<span class="font-mono-xs text-mono-xs text-outline">Luat_AI_134_2025.pdf</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg divide-y divide-outline-variant overflow-hidden">
+<!-- Chương I (collapsed) -->
+<button class="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-surface-container-low transition-colors" onclick="toggleAccordion('chap-1', this)" type="button">
+<span class="text-on-surface-variant font-mono-xs text-mono-xs transition-transform" data-arrow="">▸</span>
+<span class="font-body-sm text-body-sm text-on-surface">Chương I — Quy định chung (Điều 1–7)</span>
+</button>
+<div class="hidden bg-surface-container-low/50 px-6 py-2 font-body-sm text-body-sm text-on-surface-variant" id="chap-1">
+            Điều 1 — Phạm vi điều chỉnh &amp; Đối tượng áp dụng
+          </div>
+<!-- Chương II (expanded) -->
+<div>
+<button class="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-surface-container-low transition-colors" onclick="toggleAccordion('chap-2', this)" type="button">
+<span class="text-on-surface font-mono-xs text-mono-xs" data-arrow="">▾</span>
+<span class="font-title-md text-title-md text-on-surface">Chương II — Phân loại rủi ro &amp; Giám sát</span>
+</button>
+<div class="border-t border-outline-variant bg-surface-container-lowest" id="chap-2">
+<a class="block pl-7 pr-3 py-2 font-body-sm text-body-sm text-on-surface-variant hover:bg-surface-container-low border-b border-outline-variant" href="#chunk-reader">
+                Điều 11 — Hệ thống AI rủi ro cao
+              </a>
+<a class="block pl-6 pr-3 py-2 font-title-md text-title-md text-primary bg-primary-fixed/40 border-l-2 border-primary-container" href="#chunk-reader" style="color: #0060AF; border-left-color: #0060AF;">
+                Điều 12 — Trách nhiệm thẩm định dữ liệu
+              </a>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Thẻ Đọc đoạn tri thức (Chunk Reader) -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 space-y-3" id="chunk-reader">
+<!-- Thanh đầu thẻ -->
+<div class="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant">
+<span class="font-mono-xs text-mono-xs text-on-surface-variant">Điều 12 • Khoản 3 (Trang 9)</span>
+<!-- Công tắc chuyển Đã che PII | Bản gốc -->
+<div aria-label="Chế độ hiển thị PII" class="inline-flex items-center bg-surface-container-low p-0.5 rounded-lg border border-outline-variant" role="group">
+<button class="px-2 py-0.5 rounded font-label-sm text-label-sm bg-primary-container text-on-primary transition-colors" id="btn-masked" onclick="setPiiMode('masked')" style="background-color: #0060AF; color: #FFFFFF; display: inline-flex; align-items: center; gap: 4px;" type="button"><svg aria-hidden="true" fill="none" height="13" viewbox="0 0 24 24" width="13" xmlns="http://www.w3.org/2000/svg"><defs><lineargradient id="shieldStarGrad" x1="0%" x2="100%" y1="0%" y2="100%"><stop offset="0%" stop-color="#0060AF"></stop><stop offset="55%" stop-color="#E31837"></stop><stop offset="100%" stop-color="#F5B700"></stop></lineargradient></defs><path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="url(#shieldStarGrad)" stroke="#FFFFFF" stroke-width="1.2"></path><path d="M12 7.2L13.3 10.1L16.5 10.4L14.1 12.5L14.8 15.6L12 14L9.2 15.6L9.9 12.5L7.5 10.4L10.7 10.1L12 7.2Z" fill="#FFFFFF"></path></svg>
+              Đã che PII
+            </button>
+<button class="px-2 py-0.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors" id="btn-raw" onclick="setPiiMode('raw')" type="button">
+              Bản gốc
+            </button>
+</div>
+</div>
+<!-- Đoạn văn bản tiếng Việt -->
+<p class="font-body-md text-body-md text-on-surface leading-relaxed" id="chunk-text-masked">
+          Trước khi triển khai mô hình trí tuệ nhân tạo tại
+          <span class="inline-block bg-secondary-fixed text-secondary font-mono-sm text-mono-sm px-1.5 py-0.5 rounded border border-secondary-fixed-dim mx-0.5 pii-shimmer-badge">&lt;DON_VI_1&gt;</span>,
+          cán bộ phụ trách
+          <span class="inline-block bg-secondary-fixed text-secondary font-mono-sm text-mono-sm px-1.5 py-0.5 rounded border border-secondary-fixed-dim mx-0.5 pii-shimmer-badge">&lt;PERSON_2&gt;</span>
+          phải hoàn thiện báo cáo kiểm định an toàn dữ liệu và lưu trữ biên bản điện tử.
+        </p>
+<p class="hidden font-body-md text-body-md text-on-surface leading-relaxed" id="chunk-text-raw">
+          Trước khi triển khai mô hình trí tuệ nhân tạo tại
+          <span class="font-medium text-on-surface underline decoration-outline-variant">Cục Chuyển đổi số Quốc gia</span>,
+          cán bộ phụ trách
+          <span class="font-medium text-on-surface underline decoration-outline-variant">Nguyễn Văn Minh</span>
+          phải hoàn thiện báo cáo kiểm định an toàn dữ liệu và lưu trữ biên bản điện tử.
+        </p>
+<!-- Nút hành động dưới thẻ -->
+<button class="w-full bg-surface-container-lowest border border-primary-container text-primary-container font-title-md text-title-md py-2 px-3 rounded-lg flex items-center justify-center gap-1 hover:bg-primary-fixed/30 active:scale-95 transition-all duration-150 focus:ring-2 focus:ring-primary-container focus:ring-offset-1" style="background-color: #EFF6FF; border-color: #0060AF; color: #0060AF;" type="button">
+<span>Hỏi Agent về đoạn tri thức này ›</span>
+</button>
+</section>
+</main>
+<!-- 6. BottomNavBar cố định (64px, 3 tab) -->
+<nav aria-label="Điều hướng chính" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 flex justify-around items-center h-[64px] px-space-sm bg-surface-container-lowest border-t border-outline-variant shadow-none">
+<!-- Tab 1: Trò chuyện -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-space-md py-space-xs rounded-lg hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-150" href="#chat">
+<span class="material-symbols-outlined">chat_bubble</span>
+<span class="font-label-sm text-label-sm mt-0.5">Trò chuyện</span>
+</a>
+<!-- Tab 2: Sổ tay (Active) -->
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-fixed text-primary rounded-lg px-space-md py-space-xs active:scale-95 transition-all duration-150" href="#notebooks" style="color: #0060AF;">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+<span class="font-label-sm text-label-sm font-semibold mt-0.5">Sổ tay</span>
+</a>
+<!-- Tab 3: Phê duyệt (chấm đỏ 1) -->
+<a class="relative flex flex-col items-center justify-center text-on-surface-variant px-space-md py-space-xs rounded-lg hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-150" href="#approvals">
+<div class="relative">
+<span class="material-symbols-outlined">fact_check</span>
+<span class="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-error text-on-error font-mono-xs text-mono-xs flex items-center justify-center leading-none">1</span>
+</div>
+<span class="font-label-sm text-label-sm mt-0.5">Phê duyệt</span>
+</a>
+</nav>
+</div>
+<script>
+    function toggleAccordion(id, btn) {
+      const panel = document.getElementById(id);
+      const arrow = btn.querySelector('[data-arrow]');
+      if (!panel) return;
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden');
+      if (arrow) {
+        arrow.textContent = isHidden ? '▾' : '▸';
+      }
+    }
+
+    function setPiiMode(mode) {
+      const btnMasked = document.getElementById('btn-masked');
+      const btnRaw = document.getElementById('btn-raw');
+      const textMasked = document.getElementById('chunk-text-masked');
+      const textRaw = document.getElementById('chunk-text-raw');
+
+      if (mode === 'masked') {
+        btnMasked.className = 'px-2 py-0.5 rounded font-label-sm text-label-sm bg-primary-container text-on-primary transition-colors';
+        btnRaw.className = 'px-2 py-0.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors';
+        textMasked.classList.remove('hidden');
+        textRaw.classList.add('hidden');
+      } else {
+        btnRaw.className = 'px-2 py-0.5 rounded font-label-sm text-label-sm bg-primary-container text-on-primary transition-colors';
+        btnMasked.className = 'px-2 py-0.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors';
+        textRaw.classList.remove('hidden');
+        textMasked.classList.add('hidden');
+      }
+    }
+
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.filter-chip').forEach(c => {
+          c.classList.remove('bg-primary-container', 'text-on-primary', 'border-primary-container');
+          c.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+        });
+        chip.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+        chip.classList.add('bg-primary-container', 'text-on-primary', 'border-primary-container');
+      });
+    });
+  </script>
+</body></html>

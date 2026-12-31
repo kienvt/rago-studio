@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'studio_api_client.dart';
 
 /// Phase 3 Governance, Vault, Workspace, Multi-Agent Compare, Templates,
 /// Live PII Vault, Tamper-Evident BLAKE3 Audit Log, PolicyGate Editor,
@@ -381,6 +383,12 @@ class GovernanceState {
 }
 
 class GovernanceNotifier extends Notifier<GovernanceState> {
+  final StudioApiClient _api = StudioApiClient(baseUrl: 'http://127.0.0.1:8787');
+
+  void _syncDaemon(String path, {Map<String, dynamic>? body}) {
+    unawaited(_api.postJson(path, body: body));
+  }
+
   @override
   GovernanceState build() {
     return const GovernanceState(
@@ -865,6 +873,10 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
       outcome: 'Thành công',
       details: 'Mở khóa SQLCipher AES-256-GCM bằng $method',
     );
+    _syncDaemon(
+      '/v1/studio/vault/unlock',
+      body: {'method': method.toLowerCase().contains('fido') ? 'fido2' : 'passphrase', 'passphrase': 'studio-session'},
+    );
   }
 
   void lockVaultNow() {
@@ -880,6 +892,28 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
       outcome: 'Thành công',
       details: 'Khóa kho ngay & xóa trắng $cleared mục PII khỏi RAM (zeroize)',
     );
+    _syncDaemon('/v1/studio/vault/lock');
+  }
+
+  /// Emergency Mobile/Desktop Remote Kill Switch (`POST /v1/studio/kill-switch`):
+  /// Terminates all active ACP agent subprocesses, cancels pending HITL, and purges RAM PII.
+  Future<String> triggerRemoteKillSwitch() async {
+    final purged = state.piiRows.length;
+    state = state.copyWith(piiRows: const []);
+    _prependAudit(
+      actor: 'mobile:tailscale',
+      action: 'kill_switch',
+      resource: 'all_acp_and_ram_pii',
+      outcome: 'Thành công',
+      details: 'Kích hoạt Ngắt khẩn cấp từ xa & xóa trắng $purged mục PII khỏi RAM',
+    );
+    final res = await _api.triggerKillSwitch();
+    if (res != null) {
+      final killed = res['killedAcpProcesses'] ?? 0;
+      final pii = res['purgedPiiEntries'] ?? purged;
+      return 'Đã ngắt $killed tiến trình ACP trên máy trạm và xóa sạch $pii mục PII khỏi RAM.';
+    }
+    return 'Đã thực thi Ngắt khẩn cấp cục bộ và xóa sạch $purged mục PII khỏi RAM (chế độ ngoại tuyến).';
   }
 
   void toggleAutoLock(bool enabled) {
@@ -897,6 +931,7 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
       outcome: 'Thành công',
       details: 'Chuyển sang không gian làm việc cô lập $id',
     );
+    _syncDaemon('/v1/studio/workspaces/$id/activate');
   }
 
   void createWorkspace({
@@ -962,6 +997,7 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
       outcome: 'Thành công',
       details: 'Xóa trắng $count thực thể PII khỏi bộ nhớ RAM (zeroize)',
     );
+    _syncDaemon('/v1/studio/sessions/s_9a42c/pii-vault/purge');
   }
 
   void togglePiiRule(String id) {
@@ -1076,6 +1112,7 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
       outcome: 'Thành công',
       details: 'Nén & tối ưu SQLite VACUUM thành công',
     );
+    _syncDaemon('/v1/studio/infra/vacuum');
   }
 
   void refreshPairingCode() {
@@ -1085,6 +1122,7 @@ class GovernanceNotifier extends Notifier<GovernanceState> {
     state = state.copyWith(
       infra: state.infra.copyWith(pairingCode: 'GOV-$p1-$p2'),
     );
+    _syncDaemon('/v1/studio/infra/pairing/refresh');
   }
 }
 

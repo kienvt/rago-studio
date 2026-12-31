@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'daemon_sidecar.dart';
 import 'studio_api_client.dart';
 import '../agui/agui_events.dart';
 
@@ -142,7 +144,58 @@ class StudioController extends StateNotifier<StudioState> {
     refreshDaemon();
   }
 
-  final StudioApiClient _api;
+  StudioApiClient _api;
+  final DaemonSidecarLauncher _sidecar = DaemonSidecarLauncher();
+  StreamSubscription<Map<String, dynamic>>? _approvalsSub;
+
+  /// Launches the bundled `rago-daemon --local` sidecar on native Desktop platforms
+  /// (no-op on Web/Mobile) and binds `StudioApiClient` to its ephemeral URL + Bearer token.
+  Future<bool> launchLocalSidecar({String? workspacePath}) async {
+    final handle = await _sidecar.startLocalSidecar(
+      workspacePath: workspacePath,
+    );
+    if (handle == null) return false;
+    _api = StudioApiClient(baseUrl: handle.url, authToken: handle.token);
+    state = state.copyWith(daemonUrl: handle.url);
+    await refreshDaemon();
+    return state.daemonConnected;
+  }
+
+  void _subscribeApprovalsStream() {
+    _approvalsSub?.cancel();
+    _approvalsSub = _api.streamApprovals().listen(
+      (evt) {
+        final type = evt['type'] as String?;
+        if (type == 'created' && evt['approval'] is Map<String, dynamic>) {
+          final item = PendingApprovalModel.fromJson(
+            evt['approval'] as Map<String, dynamic>,
+          );
+          final exists = state.pendingApprovals.any((a) => a.id == item.id);
+          if (!exists) {
+            state = state.copyWith(
+              pendingApprovals: [item, ...state.pendingApprovals],
+            );
+          }
+        } else if (type == 'resolved') {
+          final id = evt['id'] as String?;
+          if (id != null) {
+            state = state.copyWith(
+              pendingApprovals:
+                  state.pendingApprovals.where((a) => a.id != id).toList(),
+            );
+          }
+        }
+      },
+      onError: (_) {},
+    );
+  }
+
+  @override
+  void dispose() {
+    _approvalsSub?.cancel();
+    unawaited(_sidecar.stop());
+    super.dispose();
+  }
 
   static StudioState _seedInitialState() {
     return const StudioState(
@@ -267,6 +320,7 @@ class StudioController extends StateNotifier<StudioState> {
       acpAgents: agents.isNotEmpty ? agents : state.acpAgents,
       pendingApprovals: approvals.isNotEmpty ? approvals : state.pendingApprovals,
     );
+    _subscribeApprovalsStream();
   }
 
   void toggleDarkMode() => state = state.copyWith(darkMode: !state.darkMode);
